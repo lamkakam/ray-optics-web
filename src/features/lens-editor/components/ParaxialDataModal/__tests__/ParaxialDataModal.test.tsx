@@ -94,7 +94,10 @@ describe("ParaxialDataModal", () => {
     ];
 
     expectedLabelsAndChips.forEach(([label, chip]) => {
-      const cell = screen.getByRole("cell", { name: `${label} ${chip}` });
+      // jsdom has no flex layout, so the visual gap may not appear in the name.
+      const cell = screen.getByRole("cell", {
+        name: new RegExp(`^${label}\\s*${chip}$`),
+      });
       expect(within(cell).getByText(label)).toBeInTheDocument();
       expect(within(cell).getByText(chip)).toBeInTheDocument();
     });
