@@ -303,7 +303,7 @@ describe("Tooltip", () => {
       );
 
       expect(screen.getByRole("tooltip")).toHaveStyle({
-        maxWidth: "calc(100vw - 16px)",
+        maxWidth: `${window.innerWidth - 16}px`,
         whiteSpace: "normal",
         overflowWrap: "break-word",
       });

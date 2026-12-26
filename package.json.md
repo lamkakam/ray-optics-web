@@ -11,6 +11,11 @@ schemas are compiled by AJV at the import and WebMCP boundaries. `typebox` 1.x
 ships ECMAScript modules only, so `jest.config.ts` transpiles its `.mjs` build
 with ts-jest.
 
+Unit tests use the exactly pinned `jsdom` through
+`@jest/environment-jsdom-abstract` and `jest.environment.ts`. This replaces
+`jest-environment-jsdom`, whose jsdom 26 dependency requires a vulnerable
+`parse5` 7.x.
+
 ## Build behavior
 
 `npm run build` runs the static Next.js export and then executes `postbuild`. Post-build processing runs in this order:

@@ -112,7 +112,7 @@ The tracked root-level reports are refreshed explicitly with `npm run generate:t
 
 ### Local mutation testing
 
-Stryker 9.6.1 runs application TypeScript and TSX mutations through the existing Jest 30 suite. It supports the development environment's Node 22.15; the Stryker packages require Node 20 or newer. Mutation testing is on demand, with no CI workflow or mutation-score gate.
+Stryker 10.2.0 runs application TypeScript and TSX mutations through the existing Jest 30 suite. The Stryker packages require Node 22 or newer, and the suite's jsdom 31 requires Node 22.22.2+ (22.x), 24.15+ (24.x), or 26+. Mutation testing is on demand, with no CI workflow or mutation-score gate.
 
 ```bash
 # Full application mutation campaign (potentially lengthy)

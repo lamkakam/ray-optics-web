@@ -10,11 +10,14 @@
  * `typebox` 1.x ships ECMAScript modules only, so its `.mjs` build is
  * transpiled by ts-jest like project sources; every other `node_modules`
  * package keeps Jest's default no-transform behavior.
+ *
+ * Tests run in `jest.environment.ts`, which uses the directly pinned `jsdom`
+ * instead of the older version bundled with `jest-environment-jsdom`.
  */
 import type { Config } from "jest";
 
 const config: Config = {
-  testEnvironment: "jsdom",
+  testEnvironment: "<rootDir>/jest.environment.ts",
   transform: {
     "^.+\\.tsx?$": [
       "ts-jest",
