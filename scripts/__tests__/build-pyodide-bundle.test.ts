@@ -182,6 +182,18 @@ buffer = io.BytesIO()
 with zipfile.ZipFile(buffer, 'w') as archive:
     for name, text in {
         'demo/__init__.py': 'VALUE = {"b", "a", "c"} and frozenset(("x", "y", "z"))\\\\nNAME = "compiled"\\\\n',
+        # CPython merges these equal sets only when their strings are not interned yet.
+        'demo/sets.py': """
+def first(name):
+    if name.casefold() in {'air', 'refl'}:
+        raise ValueError(f'x {name}')
+def second(names):
+    for entry in names:
+        if callable(entry):
+            left, right = entry()
+        elif names.casefold() in {'air', 'refl'}:
+            raise ValueError(f'y {names}')
+""",
         'demo/broken.py': 'print "python 2"\\\\n',
         'demo/data.txt': 'data',
         'demo/sheet.xlsx': 'sheet',
@@ -200,6 +212,7 @@ buffer.getvalue()
     extraFiles: { 'demo/extra.bin': Buffer.from([1, 2, 3]) },
   };
   const first = compiler.compile(Buffer.from(source(2001)), options);
+  compiler.runtime.runPython('import sys; kept = [sys.intern(name) for name in ("air", "refl")]');
   const second = compiler.compile(source(2002), options);
   compiler.runtime.FS.writeFile('/tmp/demo.zip', first);
   const inspected = JSON.parse(compiler.runtime.runPython(\`
@@ -240,6 +253,7 @@ json.dumps({
       "demo/broken.py",
       "demo/data.txt",
       "demo/extra.bin",
+      "demo/sets.pyc",
     ]);
   });
 
@@ -247,7 +261,7 @@ json.dumps({
     expect(compiled.recordMatches).toBe(true);
   });
 
-  it("produces identical bytes when only source timestamps differ", () => {
+  it("produces identical bytes regardless of source timestamps and earlier interpreter activity", () => {
     expect(compiled.deterministic).toBe(true);
   });
 });

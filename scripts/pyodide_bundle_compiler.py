@@ -44,11 +44,19 @@ def _is_omitted(
 
 
 def _compile_source(source: bytes, filename: str) -> bytes | None:
-    """Return sourceless ``.pyc`` content, or ``None`` for invalid Python."""
+    """Return sourceless ``.pyc`` content, or ``None`` for invalid Python.
+
+    CPython merges equal ``frozenset`` constants differently depending on whether
+    their strings were interned before, for example by a previously compiled file.
+    The first result only keeps those strings interned so that the second one is
+    independent of earlier interpreter activity.
+    """
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", SyntaxWarning)
+            interned = compile(source, filename, "exec", dont_inherit=True)
             code = compile(source, filename, "exec", dont_inherit=True)
+            del interned
     except SyntaxError:
         return None
     return bytes(bootstrap._code_to_timestamp_pyc(code))

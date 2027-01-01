@@ -24,7 +24,7 @@ Keep `pypiWheels` versions equal to the pins in `src/python/pyproject.toml` and 
 
 `next.config.dev.ts` inlines the manifest name into the worker. Restart `next dev` after rebuilding the bundle.
 
-Output is reproducible. Equal inputs produce equal URLs, so a release that changes one package makes users download only that package. This depends on fixed archive timestamps, sorted entries, `PYTHONHASHSEED=0`, and compressing inside Pyodide; preserve all of them.
+Output is reproducible. Equal inputs produce equal URLs, so a release that changes one package makes users download only that package. This depends on fixed archive timestamps, sorted entries, `PYTHONHASHSEED=0`, compiling each source twice, and compressing inside Pyodide; preserve all of them.
 
 Downloads, parsed catalogs, and compiled archives are cached in `node_modules/.cache/pyodide-bundle` by content, so later builds recompile only what changed. Delete that directory to force a clean build.
 
