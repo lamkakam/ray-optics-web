@@ -23,11 +23,11 @@ description: Project tech stack, architecture, known issues and gotchas for ray-
 
 ### Core Concept: Pyodide in a Web Worker
 
-RayOptics computations are CPU-intensive. **Never run Pyodide on the main thread.** The version of Pyodide must be exactly v314.0.0. Import the loader from the npm package, run it in a module worker, and load runtime assets from the matching versioned jsDelivr path.
+RayOptics computations are CPU-intensive. **Never run Pyodide on the main thread.** The version of Pyodide must be exactly v314.0.0. Import the loader from the npm package, run it in a module worker, and load its WebAssembly runtime from the matching versioned jsDelivr path. Python packages and the standard library come from the same-origin, precompiled `pyodide-bundle`.
 
 ### Worker Lifecycle
 
-1. Web worker is initialized once as a singleton at app startup. Worker loads Pyodide, then installs `rayoptics` via `micropip`.
+1. Web worker is initialized once as a singleton at app startup. Worker boots Pyodide with every package from the bundle built by `scripts/build-pyodide-bundle.js`, then imports RayOptics.
 2. React component communicates with the worker through a typed Comlink proxy.
 3. RayOptics under Pyodide env in the web worker does all the computations. Result is serialized and returned via `json.dumps`.
 4. The worker parses the serialized result into a TypeScript object.
@@ -38,7 +38,7 @@ RayOptics computations are CPU-intensive. **Never run Pyodide on the main thread
 - **Singleton worker**: Never create more than one Pyodide instance.
 - **Comlink for RPC**: Never use raw `postMessage`. Use Comlink to expose worker functions as async calls.
 - **No SSR for worker-dependent components**: ALL components must be rendered client-side only (`"use client"` + `dynamic` with `ssr: false` if needed).
-- **Service worker caching**: Cache the Pyodide WASM bundle and `rayoptics` wheel to avoid re-downloading on every visit.
+- **Service worker caching**: Cache the Pyodide runtime and the package bundle to avoid re-downloading on every visit.
 
 ## Known Constraints & Gotchas
 

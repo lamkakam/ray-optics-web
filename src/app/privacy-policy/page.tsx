@@ -35,23 +35,14 @@ export default function PrivacyPolicyPage() {
             Third-Party CDNs
           </Paragraph>
           <Paragraph className="mb-2">
-            Your browser fetches the following resources directly from
-            third-party CDNs when you first visit this application. These
+            Your browser fetches the following resources directly from a
+            third-party CDN when you first visit this application. These
             requests are subsequently served from a local browser cache (via a
             Service Worker) on subsequent visits.
           </Paragraph>
           <ul className="list-disc list-inside space-y-1">
             <li>
-              <code>cdn.jsdelivr.net</code> - Pyodide WebAssembly runtime and
-              standard libraries
-            </li>
-            <li>
-              <code>files.pythonhosted.org</code> - RayOptics and its Python
-              dependencies (wheel files)
-            </li>
-            <li>
-              <code>pypi.org</code> - PyPI package metadata used to resolve
-              RayOptics dependencies
+              <code>cdn.jsdelivr.net</code> - Pyodide WebAssembly runtime
             </li>
           </ul>
         </section>
@@ -61,11 +52,10 @@ export default function PrivacyPolicyPage() {
             IP Addresses
           </Paragraph>
           <Paragraph>
-            When your browser contacts these CDNs, your IP address may be
-            visible to them and may be logged for security, abuse prevention,
-            and operational purposes. Please review the privacy policies of
-            jsDelivr, Python Hosted, and PyPI for details on how they handle
-            this data.
+            When your browser contacts this CDN, your IP address may be visible
+            to it and may be logged for security, abuse prevention, and
+            operational purposes. Please review the privacy policy of jsDelivr
+            for details on how it handles this data.
           </Paragraph>
         </section>
 

@@ -6,10 +6,18 @@ import type {
 } from "@/features/optimization/types/optimizationWorkerTypes";
 import { loadPyodide, version } from "pyodide";
 import { releaseProxy } from "comlink";
+import { fetchPyodideBundle } from "@/workers/fetchPyodideBundle";
 import { loadPyodideModule } from "@/workers/loadPyodideModule";
 
 jest.mock("@/workers/loadPyodideModule", () => ({
   loadPyodideModule: jest.fn().mockResolvedValue(jest.fn()),
+}));
+jest.mock("@/workers/fetchPyodideBundle", () => ({
+  fetchPyodideBundle: jest.fn().mockResolvedValue({
+    baseUrl: "http://localhost/pyodide-bundle/",
+    stdlib: "hash/python_stdlib.zip",
+    lockfile: { info: {}, packages: { numpy: {}, rayoptics: {} } },
+  }),
 }));
 import {
   init,
@@ -171,7 +179,7 @@ describe("_getFirstOrderData", () => {
     await _init(async (code) => {
       scripts.push(code);
       return undefined;
-    }, "/rayoptics_web_utils-test.whl");
+    });
 
     expect(scripts.join("\n")).toContain(
       "from rayoptics_web_utils.aperture import Annular, OffsetCircular, OffsetRotatedRectangular, RonchiRuling, set_vig_with_ronchi_envelopes",
@@ -214,7 +222,7 @@ describe("_getSurfaceSemiDiameters", () => {
     const scripts: string[] = [];
     await _init(async (code) => {
       scripts.push(code);
-    }, "/test.whl");
+    });
     expect(scripts.join("\n")).toContain("get_surface_semi_diameters");
   });
 });
@@ -960,25 +968,19 @@ describe("_get3rdOrderSeidelData", () => {
 });
 
 /**
- * Initialization generation contract: the worker installs both RayOptics and
- * support packages, loads the local wheel, and imports every global required by
- * later model, material, focusing, and optimization scripts.
+ * Initialization generation contract: packages are already installed by the
+ * runtime, so this step only initializes the local package and imports every global
+ * required by later model, material, focusing, and optimization scripts.
  */
 describe("_init", () => {
-  const testWheelUrl =
-    "http://localhost/rayoptics_web_utils-0.1.0-py3-none-any.whl";
-
-  it("should install the local wheel and import rayoptics_web_utils", async () => {
+  it("should initialize and import rayoptics_web_utils without installing packages", async () => {
     const scripts: string[] = [];
     await _init(async (code) => {
       scripts.push(code);
-    }, testWheelUrl);
+    });
     const allCode = scripts.join("\n");
 
-    // Install the wheel
-    expect(allCode).toContain(
-      `micropip.install("${testWheelUrl}", deps=False)`,
-    );
+    expect(allCode).not.toContain("micropip");
 
     // Initialize the package
     expect(allCode).toContain(
@@ -1012,80 +1014,36 @@ describe("_init", () => {
     expect(allCode).not.toContain("plot_diffraction_psf,");
   });
 
-  it("should install rayoptics and opticalglass", async () => {
-    const scripts: string[] = [];
-    await _init(async (code) => {
-      scripts.push(code);
-    }, testWheelUrl);
-    const allCode = scripts.join("\n");
-    expect(allCode).toContain(
-      'micropip.install("rayoptics==0.9.10", deps=False)',
-    );
-    expect(allCode).toContain(
-      'micropip.install("opticalglass==2.0.2", deps=False)',
-    );
-  });
-
-  it("installs the eagerly imported Zemax helper packages without dependencies", async () => {
-    const scripts: string[] = [];
-    await _init(async (code) => {
-      scripts.push(code);
-    }, testWheelUrl);
-    const allCode = scripts.join("\n");
-    expect(allCode).toContain(
-      'micropip.install("zemaxglass==2.0.1", deps=False)',
-    );
-    expect(allCode).toContain(
-      'micropip.install("zmxtools==0.1.5", deps=False)',
-    );
-  });
-
-  it("installs every supporting package in one micropip request", async () => {
-    const scripts: string[] = [];
-    await _init(async (code) => {
-      scripts.push(code);
-    }, testWheelUrl);
-    const allCode = scripts.join("\n");
-
-    expect(allCode).toContain(`await micropip.install([
-    'anytree==2.13.0',
-    'transforms3d==0.4.2',
-    'json-tricks==3.17.3',
-    'openpyxl==3.1.5',
-    'parsimonious==0.11.0',
-])`);
-  });
-
   it("should import rayoptics environment", async () => {
     const scripts: string[] = [];
     await _init(async (code) => {
       scripts.push(code);
-    }, testWheelUrl);
+    });
     const allCode = scripts.join("\n");
     expect(allCode).toContain("from rayoptics.environment import *");
   });
 
-  it("emits package-install milestones around the Python setup calls", async () => {
-    const progress: Array<{ value: number; status: string }> = [];
+  it("emits the import milestone before running Python", async () => {
+    const events: unknown[] = [];
 
     await _init(
-      async () => undefined,
-      testWheelUrl,
+      async () => {
+        events.push("python");
+      },
       (entry) => {
-        progress.push(entry);
+        events.push(entry);
       },
     );
 
-    expect(progress).toEqual([
-      { value: 60, status: "Installing RayOptics packages" },
-      { value: 75, status: "Installing supporting packages" },
-      { value: 85, status: "Loading local wheel and imports" },
+    expect(events).toEqual([
+      { value: 75, status: "Importing RayOptics" },
+      "python",
     ]);
   });
 });
 
 /**
- * Runtime initialization contract: loader inputs, package dependencies, wheel
+ * Runtime initialization contract: loader inputs, bundle
  * location, retry state, progress milestones, callback cleanup, and expected
  * failure diagnostics are all observable at the worker boundary.
  */
@@ -1102,21 +1060,16 @@ describe("init", () => {
     // init should succeed without any fetch calls (CaF2 is bundled in the wheel)
   });
 
-  it("passes the loader URL and options and loads required runtime packages", async () => {
+  it("boots the CDN runtime with every package from the same-origin bundle", async () => {
     const expectedCdn = `https://cdn.jsdelivr.net/pyodide/v${version}/full`;
     const createPyodideModule = jest.fn();
-    const loadPackage = jest.fn().mockResolvedValue(undefined);
-    const runPythonAsync = jest.fn().mockResolvedValue(undefined);
+    const bundle = {
+      baseUrl: "http://localhost/base/pyodide-bundle/",
+      stdlib: "stdlib-hash/python_stdlib.zip",
+      lockfile: { info: {}, packages: { numpy: {}, rayoptics: {} } },
+    } as unknown as Awaited<ReturnType<typeof fetchPyodideBundle>>;
     jest.mocked(loadPyodideModule).mockResolvedValueOnce(createPyodideModule);
-    jest.mocked(loadPyodide).mockResolvedValueOnce({
-      runPython: jest.fn(),
-      loadPackage,
-      runPythonAsync,
-      ffi: {
-        PyProxy: { [Symbol.hasInstance]: jest.fn().mockReturnValue(false) },
-      },
-      globals: new Map(),
-    } as unknown as Awaited<ReturnType<typeof loadPyodide>>);
+    jest.mocked(fetchPyodideBundle).mockResolvedValueOnce(bundle);
 
     await init();
 
@@ -1124,96 +1077,33 @@ describe("init", () => {
     expect(loadPyodide).toHaveBeenCalledWith({
       indexURL: `${expectedCdn}/`,
       createPyodideModule,
+      lockFileContents: bundle.lockfile,
+      packageBaseUrl: bundle.baseUrl,
+      packages: ["numpy", "rayoptics"],
+      stdLibURL:
+        "http://localhost/base/pyodide-bundle/stdlib-hash/python_stdlib.zip",
     });
-    expect(loadPackage).toHaveBeenCalledWith([
-      "micropip",
-      "numpy",
-      "scipy",
-      "matplotlib",
-      "pandas",
-      "xlrd",
-      "traitlets",
-      "packaging",
-      "pyyaml",
-      "requests",
-      "deprecation",
-    ]);
-    expect(runPythonAsync).toHaveBeenCalledTimes(3);
   });
 
-  it("constructs the wheel URL without a base path", async () => {
-    const scripts: string[] = [];
-    const runPythonAsync = jest
-      .fn()
-      .mockImplementation(async (code: string) => {
-        scripts.push(code);
-        return undefined;
-      });
-    jest.mocked(loadPyodide).mockResolvedValueOnce({
-      runPython: jest.fn(),
-      loadPackage: jest.fn().mockResolvedValue(undefined),
-      runPythonAsync,
-      ffi: {
-        PyProxy: { [Symbol.hasInstance]: jest.fn().mockReturnValue(false) },
-      },
-      globals: new Map(),
-    } as unknown as Awaited<ReturnType<typeof loadPyodide>>);
+  it("can retry after the bundle fails to load", async () => {
+    const error = new Error("bundle unavailable");
+    const consoleError = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    jest.mocked(fetchPyodideBundle).mockRejectedValueOnce(error);
 
-    await init();
-
-    expect(scripts.join("\n")).toContain(
-      `micropip.install("${self.location.origin}/rayoptics_web_utils-`,
+    await expect(init()).rejects.toThrow(
+      "The calculation engine could not start. Please reload the page and try again.",
     );
-    expect(scripts.join("\n")).toMatch(
-      /rayoptics_web_utils-[^"\n]+-py3-none-any\.whl/,
-    );
-    expect(scripts.join("\n")).not.toContain(
-      `${self.location.origin}//rayoptics_web_utils-`,
-    );
-  });
-
-  it("constructs the wheel URL with a base path", async () => {
-    process.env.NEXT_PUBLIC_BASE_PATH = "/ray-optics-web";
-    const scripts: string[] = [];
-    const loadPackage = jest.fn().mockResolvedValue(undefined);
-    const runPythonAsync = jest
-      .fn()
-      .mockImplementation(async (code: string) => {
-        scripts.push(code);
-        return undefined;
-      });
-    jest.mocked(loadPyodide).mockResolvedValueOnce({
-      runPython: jest.fn(),
-      loadPackage,
-      runPythonAsync,
-      ffi: {
-        PyProxy: { [Symbol.hasInstance]: jest.fn().mockReturnValue(false) },
-      },
-      globals: new Map(),
-      FS: {
-        mkdirTree: jest.fn(),
-        writeFile: jest.fn(),
-      },
-    } as unknown as Awaited<ReturnType<typeof loadPyodide>>);
-
-    await init();
-
-    expect(loadPackage).toHaveBeenCalled();
-    expect(scripts.join("\n")).toContain(
-      `micropip.install("${self.location.origin}/ray-optics-web/rayoptics_web_utils-`,
-    );
-    expect(scripts.join("\n")).toMatch(
-      /ray-optics-web\/rayoptics_web_utils-[^"\n]+-py3-none-any\.whl/,
-    );
+    expect(consoleError).toHaveBeenCalledWith("[Pyodide:init]", error);
+    await expect(init()).resolves.toBeUndefined();
   });
 
   it("reuses an initialized runtime without loading it again", async () => {
     const progress: Array<{ value: number; status: string }> = [];
-    const loadPackage = jest.fn().mockResolvedValue(undefined);
     const runPythonAsync = jest.fn().mockResolvedValue(undefined);
     jest.mocked(loadPyodide).mockResolvedValueOnce({
       runPython: jest.fn(),
-      loadPackage,
       runPythonAsync,
       ffi: {
         PyProxy: { [Symbol.hasInstance]: jest.fn().mockReturnValue(false) },
@@ -1228,8 +1118,7 @@ describe("init", () => {
 
     expect(loadPyodideModule).toHaveBeenCalledTimes(1);
     expect(loadPyodide).toHaveBeenCalledTimes(1);
-    expect(loadPackage).toHaveBeenCalledTimes(1);
-    expect(runPythonAsync).toHaveBeenCalledTimes(3);
+    expect(runPythonAsync).toHaveBeenCalledTimes(1);
     expect(progress).toEqual([{ value: 100, status: "Ready" }]);
   });
 
@@ -1243,11 +1132,8 @@ describe("init", () => {
     expect(progress).toEqual([
       { value: 0, status: "Starting worker" },
       { value: 10, status: "Loading Pyodide loader" },
-      { value: 25, status: "Starting Pyodide runtime" },
-      { value: 40, status: "Loading Pyodide packages" },
-      { value: 60, status: "Installing RayOptics packages" },
-      { value: 75, status: "Installing supporting packages" },
-      { value: 85, status: "Loading local wheel and imports" },
+      { value: 25, status: "Loading Pyodide and packages" },
+      { value: 75, status: "Importing RayOptics" },
       { value: 100, status: "Ready" },
     ]);
   });
@@ -1257,14 +1143,9 @@ describe("init", () => {
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
     const unexpectedResult = { destroy: jest.fn() };
-    const runPythonAsync = jest
-      .fn()
-      .mockResolvedValueOnce(undefined)
-      .mockResolvedValueOnce(undefined)
-      .mockResolvedValueOnce(unexpectedResult);
+    const runPythonAsync = jest.fn().mockResolvedValueOnce(unexpectedResult);
     jest.mocked(loadPyodide).mockResolvedValueOnce({
       runPython: jest.fn(),
-      loadPackage: jest.fn().mockResolvedValue(undefined),
       runPythonAsync,
       ffi: {
         PyProxy: {

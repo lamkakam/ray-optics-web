@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Build metadata for the internal `rayoptics-web-utils` Python package that is compiled into a wheel and loaded by the Pyodide worker.
+Build metadata for the internal `rayoptics-web-utils` Python package that is compiled into a wheel and shipped in the browser bundle.
 
 ## Project Metadata
 
@@ -13,7 +13,7 @@ Build metadata for the internal `rayoptics-web-utils` Python package that is com
 
 ## Runtime Dependencies
 
-The package pins the supporting packages that the Pyodide worker installs from PyPI:
+The package pins the supporting packages that come from PyPI:
 
 - `anytree==2.13.0`
 - `transforms3d==0.4.2`
@@ -21,7 +21,7 @@ The package pins the supporting packages that the Pyodide worker installs from P
 - `openpyxl==3.1.5`
 - `parsimonious==0.11.0`
 
-It pins the scientific and runtime packages that the worker loads from the Pyodide 314.0.0 distribution to the versions Pyodide ships, so local tests run against the same library versions as the browser:
+It pins the scientific and runtime packages that the bundle takes from the Pyodide 314.0.0 distribution to the versions Pyodide ships, so local tests run against the same library versions as the browser:
 
 - `matplotlib==3.10.8`
 - `numpy==2.4.3`
@@ -35,9 +35,11 @@ It pins the scientific and runtime packages that the worker loads from the Pyodi
 
 `pyyaml` is declared unpinned.
 
+`openpyxl` parses the vendor glass spreadsheets in local environments and while the browser bundle is built. Neither it nor `xlrd` is shipped to the browser.
+
 ### RayOptics Packages Installed Without Dependencies
 
-`rayoptics==0.9.10`, `opticalglass==2.0.2`, `zemaxglass==2.0.1`, and `zmxtools==0.1.5` are deliberately **not** listed here. Their declared requirements (for example numpy>=2.5.1, scipy>=1.18.0, matplotlib>=3.11, and PySide6 and other Qt/GUI packages) cannot be satisfied by the Pyodide-matching pins above, so pip could not resolve them together. They are pinned in `src/python/requirements-nodeps.txt` and installed with `pip install --no-deps` by `scripts/init-python-venv.sh`, mirroring the worker's `micropip.install(..., deps=False)` calls. The runtime dependencies they actually use are the pins listed above. Keep the versions in `requirements-nodeps.txt` and `src/workers/pyodide.worker.ts` identical.
+`rayoptics==0.9.10`, `opticalglass==2.0.2`, `zemaxglass==2.0.1`, and `zmxtools==0.1.5` are deliberately **not** listed here. Their declared requirements (for example numpy>=2.5.1, scipy>=1.18.0, matplotlib>=3.11, and PySide6 and other Qt/GUI packages) cannot be satisfied by the Pyodide-matching pins above, so pip could not resolve them together. They are pinned in `src/python/requirements-nodeps.txt` and installed with `pip install --no-deps` by `scripts/init-python-venv.sh`, mirroring the browser bundle, which ships them without resolving their requirements. The runtime dependencies they actually use are the pins listed above. Keep the versions in `requirements-nodeps.txt`, this file, and `scripts/pyodide-bundle.config.json` identical; a unit test compares them.
 
 ## Package Layout
 
@@ -55,4 +57,4 @@ Mutmut 3.7.0 targets all Python source files under `src/rayoptics_web_utils` and
 
 ## Versioning Contract
 
-When the `version` field changes, update the Pyodide worker wheel URL and module documentation in `src/workers/pyodide.worker.ts` so the browser loads the matching generated wheel.
+When the `version` field changes, update the version above. `scripts/build-pyodide-bundle.js` selects the matching wheel, and its content hash, not the version, determines whether browsers download it again.

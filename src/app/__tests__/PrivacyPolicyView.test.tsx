@@ -14,13 +14,9 @@ describe("PrivacyPolicyPage", () => {
     expect(screen.getByText(/cdn\.jsdelivr\.net/i)).toBeInTheDocument();
   });
 
-  it("mentions pythonhosted CDN", () => {
+  it("does not list hosts that the app no longer contacts", () => {
     render(<PrivacyPolicyPage />);
-    expect(screen.getByText(/files\.pythonhosted\.org/i)).toBeInTheDocument();
-  });
-
-  it("mentions pypi CDN", () => {
-    render(<PrivacyPolicyPage />);
-    expect(screen.getByText(/pypi\.org/i)).toBeInTheDocument();
+    expect(screen.queryByText(/pythonhosted/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/pypi/i)).not.toBeInTheDocument();
   });
 });

@@ -2,6 +2,7 @@ import { renderHook } from "@testing-library/react";
 import {
   useServiceWorkerRegistration,
   registerServiceWorker,
+  requestPyodideAssetCaching,
 } from "../useServiceWorkerRegistration";
 
 const incomingBasePath = process.env.NEXT_PUBLIC_BASE_PATH;
@@ -108,5 +109,53 @@ describe("useServiceWorkerRegistration", () => {
     rerender();
 
     expect(mockRegister).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("requestPyodideAssetCaching", () => {
+  const message = { type: "cache-pyodide-assets" };
+
+  function installServiceWorkerContainer(ready: Promise<unknown>) {
+    const container = Object.assign(new EventTarget(), {
+      ready,
+      controller: undefined as { postMessage: jest.Mock } | undefined,
+    });
+    Object.defineProperty(global, "navigator", {
+      configurable: true,
+      value: { serviceWorker: container },
+      writable: true,
+    });
+    return container;
+  }
+
+  it("asks the active worker to cache missing assets", async () => {
+    const active = { postMessage: jest.fn() };
+    installServiceWorkerContainer(Promise.resolve({ active }));
+
+    await requestPyodideAssetCaching();
+
+    expect(active.postMessage).toHaveBeenCalledWith(message);
+  });
+
+  it("repeats the request when an updated worker takes control", async () => {
+    const container = installServiceWorkerContainer(
+      Promise.resolve({ active: { postMessage: jest.fn() } }),
+    );
+    await requestPyodideAssetCaching();
+    const updated = { postMessage: jest.fn() };
+    container.controller = updated;
+
+    container.dispatchEvent(new Event("controllerchange"));
+
+    expect(updated.postMessage).toHaveBeenCalledWith(message);
+  });
+
+  it("does nothing when service workers are unsupported", async () => {
+    Object.defineProperty(global, "navigator", {
+      configurable: true,
+      value: {},
+      writable: true,
+    });
+    await expect(requestPyodideAssetCaching()).resolves.toBeUndefined();
   });
 });

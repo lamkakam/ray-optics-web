@@ -6,9 +6,10 @@
   "scripts": {
     "generate:python-export-helpers": "node scripts/generate-python-export-helpers.mjs",
     "postinstall": "npm run generate:python-export-helpers",
-    "predev": "npm run generate:python-export-helpers && bash scripts/build-python-wheel.sh",
+    "build:pyodide-bundle": "bash scripts/build-python-wheel.sh && node scripts/build-pyodide-bundle.js",
+    "predev": "npm run generate:python-export-helpers && npm run build:pyodide-bundle",
     "dev": "next dev --webpack",
-    "prebuild": "npm run generate:python-export-helpers && bash scripts/build-python-wheel.sh",
+    "prebuild": "npm run generate:python-export-helpers && npm run build:pyodide-bundle",
     "build": "next build --webpack",
     "prepare:release": "node scripts/prepare-release.js",
     "prepare:cloudflare": "node scripts/prepare-cloudflare.js",
@@ -27,7 +28,7 @@
     "test": "jest",
     "pretest:mutation": "npm run generate:python-export-helpers",
     "test:mutation": "stryker run",
-    "pretest:e2e": "npm run generate:python-export-helpers && bash scripts/build-python-wheel.sh",
+    "pretest:e2e": "npm run generate:python-export-helpers && npm run build:pyodide-bundle",
     "test:e2e": "playwright test"
   },
   "dependencies": {

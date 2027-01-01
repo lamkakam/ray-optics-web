@@ -35,8 +35,35 @@ export async function registerServiceWorker(): Promise<void> {
   }
 }
 
+const CACHE_PYODIDE_ASSETS_MESSAGE = { type: "cache-pyodide-assets" } as const;
+
 /**
- * Register the Pyodide service worker (file at`public/pyodide-sw.js`) so that the browser caches the Pyodide WASM bundle and the wheels of `rayoptics_web_utils` (local package in `python/`), `rayoptics` and its deps.
+ * Asks the service worker to store Pyodide assets it has not cached yet.
+ *
+ * On a first visit, and on the visit that installs an update, packages can download
+ * before the current service worker controls the page. Calling this after Pyodide is
+ * ready lets the worker fill those gaps, normally from the browser's HTTP cache,
+ * without delaying startup. The request is repeated when an updated worker takes
+ * control, because activation may have discarded an obsolete cache.
+ *
+ * Does nothing when service workers are unsupported, and stays pending when no worker
+ * is ever registered, so callers must not await it to make progress.
+ */
+export async function requestPyodideAssetCaching(): Promise<void> {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) {
+    return;
+  }
+
+  const { serviceWorker } = navigator;
+  serviceWorker.addEventListener("controllerchange", () => {
+    serviceWorker.controller?.postMessage(CACHE_PYODIDE_ASSETS_MESSAGE);
+  });
+  const { active } = await serviceWorker.ready;
+  active?.postMessage(CACHE_PYODIDE_ASSETS_MESSAGE);
+}
+
+/**
+ * Register the Pyodide service worker (file at`public/pyodide-sw.js`) so that the browser caches the Pyodide runtime and the same-origin bundle of Python packages.
  *
  * @remarks
  * ## Behavior

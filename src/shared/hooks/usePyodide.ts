@@ -42,6 +42,7 @@ import type {
   UserDefinedGlassInput,
 } from "@/features/glass-map/types/glassMap";
 import type { ImagePoint } from "@/shared/components/providers/ImagePointProvider";
+import { requestPyodideAssetCaching } from "@/shared/hooks/useServiceWorkerRegistration";
 import { createPyodideWorker } from "@/workers/createPyodideWorker";
 import {
   getPyodideErrorMessage,
@@ -312,6 +313,8 @@ function initOnce(): Promise<void> {
         ),
       "transport",
     );
+    // Consumers of the returned promise report initialization failures.
+    singletonInitPromise.then(requestPyodideAssetCaching).catch(() => {});
   }
   return singletonInitPromise;
 }

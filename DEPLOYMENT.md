@@ -58,7 +58,7 @@ The release workflow in `.github/workflows/release.yml` uses Node 24 and Python
 3.14, runs the same type-check, lint, format, unit-test, and static-build gates
 as CI, and creates a root-path static export. `npm run prepare:release` copies
 the export to a clean staging directory without tests, specification sidecars,
-or obsolete wheels. The workflow packages the staging directory's contents at
+or wheels outside the Pyodide bundle. The workflow packages the staging directory's contents at
 the archive root and publishes `ray-optics-web-<tag>-dist.zip` on a GitHub
 Release with generated release notes.
 
@@ -128,6 +128,6 @@ build and run:
 NEXT_PUBLIC_BASE_PATH=/ray-optics-web npm run build
 ```
 
-For each variant, compare the generated manifest in `out/pyodide-sw.js` with
-the complete file set below `out/_next/static` and confirm the corresponding
+For each variant, compare the generated manifests in `out/pyodide-sw.js` with
+the complete file sets below `out/_next/static` and `out/pyodide-bundle` and confirm the corresponding
 URL prefix.
