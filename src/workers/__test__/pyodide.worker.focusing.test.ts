@@ -214,14 +214,11 @@ describe("_focusByPolyStrehl", () => {
 });
 
 describe("_init — focusing imports", () => {
-  const testWheelUrl =
-    "http://localhost/rayoptics_web_utils-0.1.0-py3-none-any.whl";
-
   it("imports focusing functions from rayoptics_web_utils.focusing", async () => {
     const scripts: string[] = [];
     await _init(async (code) => {
       scripts.push(code);
-    }, testWheelUrl);
+    });
     const allCode = scripts.join("\n");
     expect(allCode).toContain(
       "from rayoptics_web_utils.focusing import focus_by_mono_rms_spot, focus_by_mono_strehl, focus_by_poly_rms_spot, focus_by_poly_strehl",

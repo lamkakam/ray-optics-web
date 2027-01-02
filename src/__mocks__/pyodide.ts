@@ -5,7 +5,6 @@ export const loadPyodide = jest.fn(async () => {
     runPython: () => ({ destroy: () => undefined }),
     runPythonAsync: async () => undefined,
     ffi: { PyProxy: { [Symbol.hasInstance]: () => false } },
-    loadPackage: async () => undefined,
     globals: new Map(),
   };
 });

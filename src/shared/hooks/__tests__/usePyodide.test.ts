@@ -18,6 +18,10 @@ jest.mock("@/workers/createPyodideWorker", () => ({
   createPyodideWorker: jest.fn(() => ({ terminate: jest.fn() })),
 }));
 
+jest.mock("@/shared/hooks/useServiceWorkerRegistration", () => ({
+  requestPyodideAssetCaching: jest.fn().mockResolvedValue(undefined),
+}));
+
 jest.mock("comlink", () => ({
   proxy: jest.fn((callback: (progress: InitProgress) => void) => callback),
   wrap: jest.fn(() => mockProxy),
@@ -30,6 +34,7 @@ import {
 } from "@/shared/hooks/usePyodide";
 import { getCachedAnalysis } from "@/features/analysis/lib/analysisCache";
 import type { OpticalModel } from "@/shared/lib/optical-model/model/opticalModel";
+import { requestPyodideAssetCaching } from "@/shared/hooks/useServiceWorkerRegistration";
 import { createPyodideWorker } from "@/workers/createPyodideWorker";
 import { wrap } from "comlink";
 import {
@@ -78,6 +83,23 @@ describe("usePyodide", () => {
       expect(result.current.isReady).toBe(true);
     });
     expect(mockInit).toHaveBeenCalledTimes(1);
+  });
+
+  it("requests asset caching once, only after initialization succeeds", async () => {
+    let finishInit: () => void = () => undefined;
+    mockInit.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finishInit = resolve;
+      }),
+    );
+    const first = renderHook(() => usePyodide());
+    renderHook(() => usePyodide());
+    expect(requestPyodideAssetCaching).not.toHaveBeenCalled();
+
+    finishInit();
+
+    await waitFor(() => expect(first.result.current.isReady).toBe(true));
+    expect(requestPyodideAssetCaching).toHaveBeenCalledTimes(1);
   });
 
   it("returns the proxy object when ready", async () => {

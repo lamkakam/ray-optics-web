@@ -6,6 +6,7 @@ import sys
 import types
 from typing import TYPE_CHECKING, TypedDict
 
+from rayoptics_web_utils.env.glass_catalogs import use_prebuilt_glass_catalogs
 from rayoptics_web_utils.env.rii import use_empty_refractiveindex_database
 
 if TYPE_CHECKING:
@@ -30,7 +31,8 @@ def init() -> SharedMaterials:
     Call this before importing analysis or plotting modules. It first points
     opticalglass at an empty RefractiveIndex.INFO database so importing
     `opticalglass.glassfactory` never downloads one, then stubs unavailable GUI
-    and networking packages, selects matplotlib's headless `Agg` backend, routes
+    and networking packages, selects matplotlib's headless `Agg` backend, uses the
+    prebuilt glass catalogs when the browser bundle provides them, routes
     wide-angle chief-ray aiming through
     `env.wide_angle.find_real_enp_with_fallback`, and loads the bundled CaF2,
     fused-silica, water, and D263TECO media plus one stateful
@@ -66,6 +68,9 @@ def init() -> SharedMaterials:
 
     import matplotlib
     matplotlib.use('Agg')
+
+    # Must precede the first `opticalglass.glassfactory` import below.
+    use_prebuilt_glass_catalogs()
 
     # Imported only after the GUI stubs above; it loads narrow tracing modules.
     from rayoptics_web_utils.env.wide_angle import (

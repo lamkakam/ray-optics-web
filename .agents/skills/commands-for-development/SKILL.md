@@ -17,7 +17,7 @@ npm ci
 bash <project-root>/scripts/init-python-venv.sh
 ```
 
-### Build the wheel of local rayoptics_web_utils and then run dev server (http://localhost:3000):
+### Build the browser bundle of Python packages and then run dev server (http://localhost:3000):
 
 ```bash
 npm run dev
@@ -120,7 +120,13 @@ npm run generate:third-party-licenses
 npm run generate:python-third-party-licenses
 ```
 
-### Build the wheel of local rayoptics_web_utils and then build the Next app:
+### Rebuild only the browser bundle of Python packages (restart the dev server afterwards):
+
+```bash
+npm run build:pyodide-bundle
+```
+
+### Build the browser bundle of Python packages and then build the Next app:
 
 ```bash
 npm run build

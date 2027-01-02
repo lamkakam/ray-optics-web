@@ -42,10 +42,14 @@ src/shared/lib/python-export/generated/pythonExportExactSpecHelpers.ts
 test-results/
 playwright-report/
 
+# Generated browser bundle of Pyodide packages
+public/pyodide-bundle/
+
 # Python
 src/python/.venv/
 src/python/src/*.egg-info/
 src/python/build/
+src/python/dist/
 src/python/mutants/
 *.whl
 __pycache__/

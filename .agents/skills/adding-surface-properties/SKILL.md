@@ -185,8 +185,7 @@ and use `from __future__ import annotations`.
    Add an end-to-end optimization test when the solver path changes.
 5. **Version and checks:**
    - Bump the `rayoptics_web_utils` patch version in `pyproject.toml`,
-     `pyproject.toml.md`, and the wheel URL and doc comment in
-     `src/workers/pyodide.worker.ts`.
+     `pyproject.toml.md`.
    - Before building a wheel locally, `rm -rf src/python/build`, so deleted
      modules don't linger in it.
    - CI, the local venv, and Pyodide all run Python 3.14, so no separate

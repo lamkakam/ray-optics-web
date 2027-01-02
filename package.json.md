@@ -18,9 +18,14 @@ Unit tests use the exactly pinned `jsdom` through
 
 ## Build behavior
 
+`npm run build:pyodide-bundle` builds the local Python wheel and then the
+precompiled browser packages in `public/pyodide-bundle` (see
+`scripts/build-pyodide-bundle.js.md`). `predev`, `prebuild`, and `pretest:e2e`
+run it because the worker cannot start without that bundle.
+
 `npm run build` runs the static Next.js export and then executes `postbuild`. Post-build processing runs in this order:
 
-1. Generate the `_next/static` precache manifest in `out/pyodide-sw.js`.
+1. Generate the `_next/static` precache manifest and the Pyodide asset manifest in `out/pyodide-sw.js`.
 2. Generate the npm third-party license report in `out`.
 3. Generate the Python third-party license report in `out` using the project virtual environment.
 
@@ -28,12 +33,11 @@ Both the tracked and deployment npm license reports explicitly exclude the
 first-party, private `ray-optics-web` root package by name. Other private
 packages remain reportable if they are introduced as third-party dependencies.
 
-Running the manifest generator first ensures a deployment cannot complete without its immutable Next asset list.
+Running the manifest generator first ensures a deployment cannot complete without its immutable asset lists.
 
 `npm run prepare:release` replaces `release-dist` with a clean copy of the
 root-path export in `out`. It excludes test files and directories,
-specification sidecars, and every wheel except the version declared by the
-internal Python package.
+specification sidecars, and every wheel outside `pyodide-bundle`.
 
 `npm run prepare:cloudflare` applies the same clean-copy policy to
 `cloudflare-pages`, then adds Cloudflare Pages' `_headers` file. The generated

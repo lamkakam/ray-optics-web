@@ -3,36 +3,34 @@
 The tests use injected media and direct normalizer calls so option boundaries,
 coordinate formulas, and catalog eligibility remain observable without a
 catalog lookup or an optical-model optimization run.  The module under test is
-resolved lazily so collecting the complete test suite remains safe when GUI
+imported by a fixture so collecting the complete test suite remains safe when GUI
 imports such as PySide6 are explicitly rejected.
 """
 
 from __future__ import annotations
 
+import importlib
 from types import SimpleNamespace
+from typing import Any
 
 import numpy as np
 import pytest
 from opticalglass.modelglass import ModelGlass
 
 
-class _LazyGlassConfig:
-    """Resolve the GUI-transitive optimization package only during a test."""
-
-    def __getattr__(self, name):
-        import importlib
-
-        module = importlib.import_module("rayoptics_web_utils.optimization.glass_config")
-        return getattr(module, name)
-
-    def __setattr__(self, name, value):
-        import importlib
-
-        module = importlib.import_module("rayoptics_web_utils.optimization.glass_config")
-        setattr(module, name, value)
+glass_config: Any = None
 
 
-glass_config = _LazyGlassConfig()
+@pytest.fixture(autouse=True, scope="module")
+def _import_glass_config():
+    """Bind the real GUI-transitive module after collection finishes.
+
+    Tests must patch the module itself. ``monkeypatch`` restores an attribute from
+    its target's ``__dict__``, so patching a forwarding proxy cannot be undone and
+    leaks fakes into later test files.
+    """
+    global glass_config
+    glass_config = importlib.import_module("rayoptics_web_utils.optimization.glass_config")
 
 
 class _SubscriptableNamespace(SimpleNamespace):

@@ -1,9 +1,14 @@
+import { mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
 import {
   PHASE_DEVELOPMENT_SERVER,
   PHASE_PRODUCTION_BUILD,
 } from "next/constants";
 
 import getNextConfig from "../next.config";
+import { findPyodideBundleManifest } from "../next.config.dev";
 
 const crossOriginIsolationHeaders = [
   {
@@ -47,5 +52,30 @@ describe("nextConfig", () => {
         headers: crossOriginIsolationHeaders,
       },
     ]);
+  });
+});
+
+describe("findPyodideBundleManifest", () => {
+  const createBundle = async (...files: string[]) => {
+    const directory = await mkdtemp(path.join(tmpdir(), "pyodide-bundle-"));
+    await Promise.all(
+      files.map((file) => writeFile(path.join(directory, file), "")),
+    );
+    return directory;
+  };
+
+  it("returns the generated manifest name", async () => {
+    const directory = await createBundle("bundle-0123456789abcdef.json");
+    expect(findPyodideBundleManifest(directory)).toBe(
+      "bundle-0123456789abcdef.json",
+    );
+  });
+
+  it("returns undefined when the bundle has not been built", async () => {
+    const directory = await createBundle();
+    expect(findPyodideBundleManifest(directory)).toBeUndefined();
+    expect(
+      findPyodideBundleManifest(path.join(directory, "missing")),
+    ).toBeUndefined();
   });
 });

@@ -67,7 +67,7 @@ bash scripts/init-python-venv.sh
 # Activate the venv of the internal Python package
 source scripts/activate-venv.sh
 
-# Build the wheel of rayoptics_web_utils and then run dev server (http://localhost:3000)
+# Build the browser bundle of Python packages and then run dev server (http://localhost:3000)
 npm run dev
 
 # Type check
@@ -97,7 +97,7 @@ npm run generate:third-party-licenses
 # (requires the initialized Python venv above)
 npm run generate:python-third-party-licenses
 
-# Build the wheel of rayoptics_web_utils and then build the Next app
+# Build the browser bundle of Python packages and then build the Next app
 npm run build
 
 # Serve the built app locally
@@ -161,9 +161,19 @@ Mutmut stores its generated cache and working tree in the Git-ignored `src/pytho
 
 See the [list of third-party TypeScript and JavaScript package licenses](./THIRD-PARTY-LICENSES.md) and the [list of third-party Python package licenses](./THIRD-PARTY-PYTHON-LICENSES.md).
 
+### Source Code of AGPL Packages
+
+The deployed site and the release archives contain the following package under the GNU Affero General Public License v3 as compiled Python bytecode. Its complete source code for exactly the shipped version is available here:
+
+| Package | Version | License | Source code |
+| --- | --- | --- | --- |
+| zmxtools | 0.1.5 | AGPL-3.0 | [zmxtools-0.1.5.tar.gz](https://files.pythonhosted.org/packages/9e/75/71ac464a533af4f378e24739690b561879626bd8b1a472f24dc28be945ca/zmxtools-0.1.5.tar.gz) ([PyPI release page](https://pypi.org/project/zmxtools/0.1.5/)) |
+
+The package is not modified, only compiled by [the bundle build](./scripts/build-pyodide-bundle.js.md).
+
 ## Architecture
 
-RayOptics computations are CPU-intensive. The app runs the Python runtime ([Pyodide v314.0.0](https://pyodide.org/)) inside a **module Web Worker** so the main thread (and the UI) stays responsive. The loader is bundled from the npm package, while runtime assets are served from the matching versioned jsDelivr path. Communication between the React frontend and the worker uses [Comlink](https://github.com/GoogleChromeLabs/comlink) for typed async RPC — raw `postMessage` is never used directly.
+RayOptics computations are CPU-intensive. The app runs the Python runtime ([Pyodide v314.0.0](https://pyodide.org/)) inside a **module Web Worker** so the main thread (and the UI) stays responsive. The loader is bundled from the npm package, while the WebAssembly runtime is served from the matching versioned jsDelivr path. Python packages and the standard library are precompiled at build time and served with the app, which avoids compiling them on every page load (see [the bundle build](./scripts/build-pyodide-bundle.js.md)). Communication between the React frontend and the worker uses [Comlink](https://github.com/GoogleChromeLabs/comlink) for typed async RPC — raw `postMessage` is never used directly.
 
 ```
 Browser

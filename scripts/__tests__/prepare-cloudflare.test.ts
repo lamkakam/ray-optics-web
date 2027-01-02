@@ -12,17 +12,18 @@ describe("prepare-cloudflare", () => {
     const fixtureDir = await mkdtemp(path.join(tmpdir(), "prepare-cloudflare-"));
     const outDir = path.join(fixtureDir, "out");
     const destinationDir = path.join(fixtureDir, "cloudflare-pages");
-    const currentWheel = "rayoptics_web_utils-current-py3-none-any.whl";
+    const bundledWheel = "pyodide-bundle/hash/rayoptics.whl";
     const obsoleteWheel = "rayoptics_web_utils-obsolete-py3-none-any.whl";
 
     await mkdir(path.join(outDir, "_next/static/chunks"), { recursive: true });
     await mkdir(path.join(outDir, "nested/route"), { recursive: true });
     await mkdir(path.join(outDir, "nested/__tests__"), { recursive: true });
+    await mkdir(path.join(outDir, "pyodide-bundle/hash"), { recursive: true });
     await mkdir(destinationDir, { recursive: true });
     await writeFile(path.join(outDir, "index.html"), "root");
     await writeFile(path.join(outDir, "_next/static/chunks/app.js"), "chunk");
     await writeFile(path.join(outDir, "nested/route/index.html"), "nested");
-    await writeFile(path.join(outDir, currentWheel), "current wheel");
+    await writeFile(path.join(outDir, bundledWheel), "bundled wheel");
     await writeFile(path.join(outDir, "nested/__tests__/worker.ts"), "test");
     await writeFile(path.join(outDir, "worker.spec.js"), "spec");
     await writeFile(path.join(outDir, "serve.json.md"), "sidecar");
@@ -30,7 +31,7 @@ describe("prepare-cloudflare", () => {
     await writeFile(path.join(destinationDir, "stale.txt"), "stale");
     await writeFile(path.join(destinationDir, "_headers"), "stale headers");
 
-    await prepareCloudflarePages(outDir, destinationDir, currentWheel);
+    await prepareCloudflarePages(outDir, destinationDir);
 
     await expect(readFile(path.join(destinationDir, "index.html"), "utf8")).resolves.toBe(
       "root"
@@ -55,8 +56,8 @@ describe("prepare-cloudflare", () => {
       readFile(path.join(destinationDir, obsoleteWheel), "utf8"),
     ).rejects.toThrow();
     await expect(
-      readFile(path.join(destinationDir, currentWheel), "utf8"),
-    ).resolves.toBe("current wheel");
+      readFile(path.join(destinationDir, bundledWheel), "utf8"),
+    ).resolves.toBe("bundled wheel");
     await expect(readFile(path.join(destinationDir, "_headers"), "utf8")).resolves.toBe(
       CLOUDFLARE_HEADERS
     );

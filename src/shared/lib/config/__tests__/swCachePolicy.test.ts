@@ -1,4 +1,4 @@
-import { isNextStaticAsset, shouldCache } from "../swCachePolicy";
+import { isNextStaticAsset, isPyodideAsset } from "../swCachePolicy";
 
 describe("isNextStaticAsset", () => {
   const origin = "https://example.com";
@@ -68,82 +68,45 @@ describe("isNextStaticAsset", () => {
   });
 });
 
-describe("shouldCache", () => {
-  it("returns true for representative Pyodide 314.0.0 CDN assets", () => {
+describe("isPyodideAsset", () => {
+  const origin = "https://example.com";
+
+  it("recognizes versioned Pyodide runtime files on the CDN", () => {
     expect(
-      shouldCache(
+      isPyodideAsset(
         "https://cdn.jsdelivr.net/pyodide/v314.0.0/full/pyodide.asm.wasm",
-      ),
-    ).toBe(true);
-    expect(
-      shouldCache(
-        "https://cdn.jsdelivr.net/pyodide/v314.0.0/full/python_stdlib.zip",
-      ),
-    ).toBe(true);
-    expect(
-      shouldCache(
-        "https://cdn.jsdelivr.net/pyodide/v314.0.0/full/pyodide-lock.json",
-      ),
-    ).toBe(true);
-    expect(
-      shouldCache(
-        "https://cdn.jsdelivr.net/pyodide/v314.0.0/full/numpy-2.4.2-cp314-cp314-pyodide_2026_0_wasm32.whl",
-      ),
-    ).toBe(true);
-  });
-
-  it("returns true for PyPI metadata API URLs", () => {
-    expect(shouldCache("https://pypi.org/pypi/rayoptics/json")).toBe(true);
-  });
-
-  it("returns true for PyPI wheel URLs", () => {
-    expect(
-      shouldCache(
-        "https://files.pythonhosted.org/packages/ab/cd/rayoptics-0.9.5-py3-none-any.whl",
-      ),
-    ).toBe(true);
-  });
-
-  it("returns false for app asset URLs", () => {
-    expect(shouldCache("https://example.com/app.js")).toBe(false);
-    expect(shouldCache("/index.html")).toBe(false);
-    expect(shouldCache("https://example.com/api/data")).toBe(false);
-  });
-
-  it("returns false for unrelated jsdelivr URLs", () => {
-    expect(
-      shouldCache("https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"),
-    ).toBe(false);
-  });
-
-  it("returns true for same-origin .whl files", () => {
-    const origin = "https://example.com";
-    expect(
-      shouldCache(
-        "https://example.com/rayoptics_web_utils-0.1.0-py3-none-any.whl",
-        origin,
-      ),
-    ).toBe(true);
-    expect(
-      shouldCache(
-        "https://example.com/ray-optics-web/rayoptics_web_utils-0.1.0-py3-none-any.whl",
         origin,
       ),
     ).toBe(true);
   });
 
-  it("returns false for cross-origin .whl files", () => {
-    const origin = "https://example.com";
+  it("recognizes every bundle file with or without a base path", () => {
     expect(
-      shouldCache(
-        "https://other.com/rayoptics_web_utils-0.1.0-py3-none-any.whl",
+      isPyodideAsset(
+        "https://example.com/pyodide-bundle/bundle-hash.json",
         origin,
       ),
-    ).toBe(false);
+    ).toBe(true);
+    expect(
+      isPyodideAsset(
+        "https://example.com/ray-optics-web/pyodide-bundle/hash/python_stdlib.zip",
+        origin,
+        "/ray-optics-web/",
+      ),
+    ).toBe(true);
   });
 
-  it("returns false for same-origin non-.whl files", () => {
-    const origin = "https://example.com";
-    expect(shouldCache("https://example.com/app.js", origin)).toBe(false);
+  it.each([
+    "https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js",
+    "https://example.com/?from=https://cdn.jsdelivr.net/pyodide/",
+    "https://pypi.org/pypi/rayoptics/json",
+    "https://other.example/ray-optics-web/pyodide-bundle/hash/a.whl",
+    "https://example.com/other-app/pyodide-bundle/hash/a.whl",
+    "https://example.com/ray-optics-web/pyodide-bundle-lookalike/a.whl",
+    "https://example.com/ray-optics-web/rayoptics_web_utils.whl",
+    "https://example.com/ray-optics-web/app.js",
+    "/index.html",
+  ])("rejects %s", (url) => {
+    expect(isPyodideAsset(url, origin, "/ray-optics-web")).toBe(false);
   });
 });

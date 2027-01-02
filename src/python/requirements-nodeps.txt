@@ -1,5 +1,5 @@
 # RayOptics packages installed with `pip install --no-deps`, mirroring the
-# Pyodide worker's `micropip.install(..., deps=False)` calls.
+# browser bundle (scripts/pyodide-bundle.config.json), which ignores their requirements.
 #
 # Their declared requirements (numpy>=2.5.1, scipy>=1.18.0, PySide6, ...) cannot
 # be satisfied by the Pyodide-matching pins in pyproject.toml, and the Qt/GUI
