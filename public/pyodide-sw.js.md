@@ -11,7 +11,8 @@ Service-worker template providing cache-first delivery for immutable Pyodide and
 | `pyodide-cache-v1.4` | Pyodide runtime files from `cdn.jsdelivr.net/pyodide/` and every file in this deployment's `pyodide-bundle/` directory | Current and previous deployments |
 | `next-static-assets` | Content-hashed `_next/static` files | Every deployment, until the browser evicts storage |
 
-Only immutable URLs may enter a cache, because cached responses are never revalidated. Bundle paths contain a hash of the file's content and runtime paths contain the Pyodide version, so a changed file always has a new URL. Never place a mutable file, or a file whose name can stay the same while its content changes, in `pyodide-bundle/` or `_next/static`. The Pyodide lockfile also carries the SHA-256 of each package, and the browser rejects a cached package that does not match.
+Only immutable URLs may enter a cache, because cached responses are never revalidated. Bundle paths contain a hash of the file's content and runtime paths contain the Pyodide version, so a changed file always has a new URL. Never place a mutable file, or a file whose name can stay the same while its content changes, in `pyodide-bundle/` or `_next/static`. 
+Before storing a bundle file, the worker compares its SHA-256 with the hash in its path and discards a response that differs, for example an HTML fallback page served with status 200. The page still receives that response, but the next request goes to the network again. This check is required: the Pyodide lockfile carries the SHA-256 of each package and the browser rejects a package that does not match, so a wrong cached package would prevent every later start. Runtime files from the CDN have no hash in their path and are stored without this check.
 
 Keep the bundle out of `_next/static`: that directory is fully downloaded during service-worker installation and is never pruned.
 
@@ -25,7 +26,7 @@ Keep the bundle out of `_next/static`: that directory is fully downloaded during
 | `<scope>/_next/static/**` in development | Not intercepted |
 | Everything else, including HTML, route payloads, other CDN paths, and other apps on the same origin | Not intercepted |
 
-On a cache miss the worker uses the network and stores only successful responses. `src/shared/lib/config/swCachePolicy.ts` mirrors the URL predicates and must stay aligned.
+On a cache miss the worker uses the network and stores only successful responses, subject to the content check above. `src/shared/lib/config/swCachePolicy.ts` mirrors the URL predicates and must stay aligned.
 
 ## Cache versioning policy
 
@@ -60,5 +61,5 @@ To bump it, change `PYODIDE_CACHE_NAME`, this document, and the cache-name const
 - **Install.** Production installation adds the complete Next manifest to `next-static-assets` before the worker skips waiting. Pyodide assets are not precached, so installation does not compete with startup for bandwidth. Development installation does not open `next-static-assets`.
 - **Activate.** The worker deletes obsolete `pyodide-cache-*` caches, prunes the current one, and claims clients. Unrelated caches are retained.
 - **Prune.** The worker stores the current and previous deployment's Pyodide manifests under `pyodide-bundle/.retained-manifests` in the Pyodide cache and deletes entries in neither. Keeping the previous deployment lets a page from just before an update still start. A deployment that leaves the Pyodide manifest unchanged does not displace the previous one. Development never prunes. A pruning failure does not block activation.
-- **Fill gaps.** After Pyodide is ready, and again when an updated worker takes control, the page sends `{ type: "cache-pyodide-assets" }` (see `src/shared/hooks/useServiceWorkerRegistration.ts`). The worker then stores every manifest asset that is still missing. This covers downloads that began before the worker controlled the page, normally from the browser's HTTP cache rather than the network. Unavailable assets are skipped and retried on the next visit.
+- **Fill gaps.** After Pyodide is ready, and again when an updated worker takes control, the page sends `{ type: "cache-pyodide-assets" }` (see `src/shared/hooks/useServiceWorkerRegistration.ts`). The worker then stores every manifest asset that is still missing. This covers downloads that began before the worker controlled the page, normally from the browser's HTTP cache rather than the network. Unavailable assets and assets with unexpected content are skipped and retried on the next visit.
 - **Development.** Activation deletes a legacy `next-static-assets` cache; when deletion succeeds, it claims clients and reloads each controlled window once by navigating it to its current URL. No windows reload when no stale cache was removed.

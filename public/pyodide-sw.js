@@ -28,6 +28,35 @@ function pyodideManifestUrls() {
   );
 }
 
+// Bundle paths contain the first 16 hex digits of the file's SHA-256, either as the
+// file's directory or in the name of the bundle manifest.
+async function hasExpectedContent(url, response) {
+  if (url.startsWith(PYODIDE_RUNTIME_PREFIX)) {
+    return true;
+  }
+  const bundlePath = url.slice(scopeUrl("pyodide-bundle/").length);
+  const expected = /^(?:bundle-)?([0-9a-f]{16})(?:\/|\.json$)/.exec(
+    bundlePath,
+  )?.[1];
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    await response.arrayBuffer(),
+  );
+  const actual = Array.from(new Uint8Array(digest).subarray(0, 8), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+  return actual === expected;
+}
+
+// Entries are served without revalidation, so a wrong body, such as an HTML fallback
+// page with status 200, must never be stored.
+async function storePyodideAsset(url, response) {
+  if (response.ok && (await hasExpectedContent(url, response.clone()))) {
+    const cache = await caches.open(PYODIDE_CACHE_NAME);
+    await cache.put(url, response);
+  }
+}
+
 // Keeps the current and previous deployments' assets, so a page that loaded just
 // before an update can still start, and deletes everything older.
 async function pruneObsoletePyodideAssets() {
@@ -65,10 +94,7 @@ async function cacheMissingPyodideAssets() {
       if (await cache.match(url)) {
         continue;
       }
-      const response = await fetch(url);
-      if (response.ok) {
-        await cache.put(url, response);
-      }
+      await storePyodideAsset(url, await fetch(url));
     } catch {
       // Offline or out of storage; the next visit retries.
     }
@@ -155,15 +181,11 @@ self.addEventListener("fetch", (event) => {
       }
 
       return fetch(event.request).then((response) => {
-        if (!response.ok) {
-          return response;
-        }
-
-        const clone = response.clone();
-        caches
-          .open(PYODIDE_CACHE_NAME)
-          .then((cache) => cache.put(event.request, clone));
-
+        event.waitUntil(
+          storePyodideAsset(event.request.url, response.clone()).catch(() => {
+            // Out of storage; the next request retries.
+          }),
+        );
         return response;
       });
     }),

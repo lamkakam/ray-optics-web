@@ -1,12 +1,21 @@
-import { readFile } from "node:fs/promises";
+import { createHash, webcrypto } from "node:crypto";
+import { mkdtemp, readdir, readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import vm from "node:vm";
+
+import { writeBundle } from "../scripts/build-pyodide-bundle";
 
 const PYODIDE_CACHE = "pyodide-cache-v1.4";
 const RUNTIME_URL =
   "https://cdn.jsdelivr.net/pyodide/v314.0.0/full/pyodide.asm.wasm";
 const bundleUrl = (file: string) =>
   `https://example.com/ray-optics-web/pyodide-bundle/${file}`;
+const hashPrefix = (body: string) =>
+  createHash("sha256").update(body).digest("hex").slice(0, 16);
+/** Returns the content-addressed bundle path of a file, as the bundle build names it. */
+const hashedFile = (file: string, body: string) =>
+  `${hashPrefix(body)}/${file}`;
 
 type WorkerHandler = (event: {
   readonly data?: unknown;
@@ -27,6 +36,10 @@ class MockResponse {
 
   async json(): Promise<unknown> {
     return JSON.parse(this.body);
+  }
+
+  async arrayBuffer(): Promise<Uint8Array> {
+    return Buffer.from(this.body);
   }
 }
 
@@ -140,6 +153,8 @@ async function loadWorker(
     URL,
     Promise,
     Response: MockResponse,
+    Uint8Array,
+    crypto: webcrypto,
   });
   return { caches, fetchMock, handlers, self };
 }
@@ -150,19 +165,21 @@ async function dispatch(
   url = "",
   data?: unknown,
 ) {
-  let pending: Promise<unknown> | undefined;
+  const pending: Promise<unknown>[] = [];
   let response: Promise<MockResponse> | undefined;
   worker.handlers.get(type)?.({
     data,
     request: { url },
     waitUntil: (promise) => {
-      pending = promise;
+      pending.push(promise);
     },
     respondWith: (promise) => {
       response = promise;
     },
   });
-  await pending;
+  // A fetch handler extends its lifetime only once the response is available.
+  await response?.catch(() => undefined);
+  await Promise.all(pending);
   return response;
 }
 
@@ -218,20 +235,56 @@ describe("pyodide service worker", () => {
 
   it("stores successful Pyodide responses and leaves failures uncached", async () => {
     const worker = await loadWorker(["/ray-optics-web/_next/static/a.js"]);
+    const goodUrl = bundleUrl(hashedFile("good.whl", "wheel"));
+    const badUrl = bundleUrl(hashedFile("bad.whl", "missing"));
     worker.fetchMock
       .mockResolvedValueOnce(new MockResponse("wheel"))
-      .mockResolvedValueOnce(new MockResponse("missing", false));
+      .mockResolvedValueOnce(new MockResponse("missing", false))
+      .mockResolvedValueOnce(new MockResponse("runtime"));
 
-    await await dispatch(worker, "fetch", bundleUrl("hash/good.whl"));
-    await await dispatch(worker, "fetch", bundleUrl("hash/bad.whl"));
+    await dispatch(worker, "fetch", goodUrl);
+    await dispatch(worker, "fetch", badUrl);
+    await dispatch(worker, "fetch", RUNTIME_URL);
 
     const cache = await worker.caches.open(PYODIDE_CACHE);
+    expect([...cache.entries.keys()]).toEqual([goodUrl, RUNTIME_URL]);
+    await expect(cache.match(goodUrl)).resolves.toMatchObject({
+      body: "wheel",
+    });
+  });
+
+  it.each([
+    hashedFile("rayoptics.whl", "wheel"),
+    `bundle-${hashPrefix("manifest")}.json`,
+    "unhashed.whl",
+  ])(
+    "does not store unexpected content for %s and recovers on the next request",
+    async (file) => {
+      const worker = await loadWorker(["/ray-optics-web/_next/static/a.js"]);
+      const url = bundleUrl(file);
+      const fallback = new MockResponse("<html>fallback</html>");
+      worker.fetchMock.mockResolvedValueOnce(fallback);
+
+      await expect(dispatch(worker, "fetch", url)).resolves.toBe(fallback);
+
+      const cache = await worker.caches.open(PYODIDE_CACHE);
+      expect([...cache.entries.keys()]).toEqual([]);
+      await expect(dispatch(worker, "fetch", url)).resolves.toMatchObject({
+        body: "network",
+      });
+    },
+  );
+
+  it("still responds when the cache cannot be written", async () => {
+    const worker = await loadWorker(["/ray-optics-web/_next/static/a.js"]);
+    const cache = await worker.caches.open(PYODIDE_CACHE);
+    cache.put = async () => {
+      throw new Error("out of storage");
+    };
+
     await expect(
-      cache.match(bundleUrl("hash/good.whl")),
-    ).resolves.toMatchObject({ body: "wheel" });
-    await expect(
-      cache.match(bundleUrl("hash/bad.whl")),
-    ).resolves.toBeUndefined();
+      dispatch(worker, "fetch", bundleUrl(hashedFile("a.whl", "network"))),
+    ).resolves.toMatchObject({ body: "network" });
   });
 
   it.each([
@@ -424,39 +477,85 @@ describe("caching missing Pyodide assets on request", () => {
     const caches = new MockCaches();
     const cache = await caches.open(PYODIDE_CACHE);
     await cache.put(RUNTIME_URL, new MockResponse("existing"));
+    const file = hashedFile("a.whl", "network");
     const worker = await loadWorker(
       ["/ray-optics-web/_next/static/a.js"],
       caches,
       [],
-      ["/ray-optics-web/pyodide-bundle/hash/a.whl", RUNTIME_URL],
+      [`/ray-optics-web/pyodide-bundle/${file}`, RUNTIME_URL],
     );
 
     await dispatch(worker, "message", "", message);
 
-    expect(worker.fetchMock.mock.calls).toEqual([[bundleUrl("hash/a.whl")]]);
-    await expect(cache.match(bundleUrl("hash/a.whl"))).resolves.toMatchObject({
+    expect(worker.fetchMock.mock.calls).toEqual([[bundleUrl(file)]]);
+    await expect(cache.match(bundleUrl(file))).resolves.toMatchObject({
       body: "network",
     });
   });
 
-  it("continues after unavailable assets and does not cache them", async () => {
+  it("continues after unavailable or unexpected assets and does not cache them", async () => {
+    const files = ["offline", "missing", "replaced", "good"].map((body) =>
+      hashedFile(`${body}.whl`, body),
+    );
     const worker = await loadWorker(
       ["/ray-optics-web/_next/static/a.js"],
       new MockCaches(),
       [],
-      ["offline.whl", "missing.whl", "good.whl"].map(
-        (file) => `/ray-optics-web/pyodide-bundle/${file}`,
-      ),
+      files.map((file) => `/ray-optics-web/pyodide-bundle/${file}`),
     );
     worker.fetchMock
       .mockRejectedValueOnce(new Error("offline"))
       .mockResolvedValueOnce(new MockResponse("missing", false))
+      .mockResolvedValueOnce(new MockResponse("<html>fallback</html>"))
       .mockResolvedValueOnce(new MockResponse("good"));
 
     await dispatch(worker, "message", "", message);
 
     const cache = await worker.caches.open(PYODIDE_CACHE);
-    expect([...cache.entries.keys()]).toEqual([bundleUrl("good.whl")]);
+    expect([...cache.entries.keys()]).toEqual([
+      bundleUrl(hashedFile("good.whl", "good")),
+    ]);
+  });
+
+  it("accepts every file named by the bundle build", async () => {
+    const outDir = await mkdtemp(path.join(tmpdir(), "pyodide-sw-"));
+    await writeBundle({
+      outDir,
+      lockInfo: {},
+      stdlib: Buffer.from("stdlib"),
+      packages: [
+        {
+          entry: { name: "demo", file_name: "demo.whl" },
+          bytes: Buffer.from("wheel"),
+        },
+      ],
+    });
+    const files = (
+      await readdir(outDir, { recursive: true, withFileTypes: true })
+    )
+      .filter((entry) => entry.isFile())
+      .map((entry) =>
+        path.relative(outDir, path.join(entry.parentPath, entry.name)),
+      );
+    const worker = await loadWorker(
+      ["/ray-optics-web/_next/static/a.js"],
+      new MockCaches(),
+      [],
+      files.map((file) => `/ray-optics-web/pyodide-bundle/${file}`),
+    );
+    worker.fetchMock.mockImplementation(async (request) => {
+      const url = typeof request === "string" ? request : request.url;
+      const file = url.slice(bundleUrl("").length);
+      return new MockResponse(await readFile(path.join(outDir, file), "utf8"));
+    });
+
+    await dispatch(worker, "message", "", message);
+
+    const cache = await worker.caches.open(PYODIDE_CACHE);
+    expect(files).toHaveLength(3);
+    expect([...cache.entries.keys()].sort()).toEqual(
+      files.map(bundleUrl).sort(),
+    );
   });
 
   it("ignores unrelated messages", async () => {

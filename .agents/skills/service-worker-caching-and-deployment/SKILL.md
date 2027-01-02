@@ -23,7 +23,7 @@ Cached responses are never revalidated, so only URLs whose content cannot change
 - During `install`, open `next-static-assets`, precache the entire generated manifest, and wait for completion before `skipWaiting`.
 - During `activate`, delete only obsolete names beginning with `pyodide-cache-`, and prune the current Pyodide cache to the current and previous manifests without letting a pruning error block activation; retain the current Pyodide cache, `next-static-assets`, and unrelated caches, then claim clients.
 - For an in-scope same-origin `_next/static` fetch, check `next-static-assets` first. On a miss, fetch and cache only an `ok` response. Return failed responses without caching them.
-- For the Pyodide CDN runtime and `pyodide-bundle/` files, retain cache-first behavior in the current Pyodide cache.
+- For the Pyodide CDN runtime and `pyodide-bundle/` files, retain cache-first behavior in the current Pyodide cache. Store a bundle file only when its SHA-256 matches the hash in its path; a wrong cached package would prevent every later start.
 - On a `cache-pyodide-assets` message, store manifest assets that are still missing. The page sends it after startup because a first visit downloads packages before the worker takes control. Do not precache the bundle during `install`.
 - Ignore unrelated requests so normal browser/network behavior handles mutable application content.
 - Register `${NEXT_PUBLIC_BASE_PATH}/pyodide-sw.js` with `updateViaCache: "none"`; this makes app loads check the newly generated worker manifest instead of an HTTP-cached script.

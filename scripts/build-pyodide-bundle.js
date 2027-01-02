@@ -17,6 +17,7 @@ function sha256(...values) {
   return hash.digest("hex");
 }
 
+/** `public/pyodide-sw.js` checks this prefix before it caches a file; keep both in step. */
 const contentDirectory = (bytes) => sha256(bytes).slice(0, 16);
 
 const canonicalName = (name) => name.toLowerCase().replaceAll("_", "-");
