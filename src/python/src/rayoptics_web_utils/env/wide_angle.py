@@ -5,7 +5,8 @@ paraxial entrance pupil, it steps the pupil position once in each direction and
 stops after two traces that miss the first surface, without sampling the far side.
 When the real pupil lies well away from the paraxial one, for example an afocal
 pair whose stop is the second lens at 20-40 degrees, aiming then fails although a
-stop-centered chief ray exists and RayOptics 0.9.8 found it.
+stop-centered chief ray exists and RayOptics 0.9.8 found it. The search is
+unchanged in RayOptics 0.9.12.
 
 This module only imports narrow RayOptics tracing modules. It never imports
 ``rayoptics.environment`` or GUI modules.
@@ -17,12 +18,15 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import rayoptics.optical.model_constants as mc
-from rayoptics.raytr import trace, wideangle
+from rayoptics.raytr import wideangle
 
 if TYPE_CHECKING:
     from rayoptics.optical.opticalmodel import OpticalModel
     from rayoptics.raytr import RayResult
     from rayoptics.raytr.opticalspec import Field
+
+#: RayOptics' own search, kept because installation rebinds its module attribute.
+_upstream_find_real_enp = wideangle.find_real_enp
 
 #: Pupil positions sampled when the upstream search fails. Bracketing the
 #: stop-center crossing of the 40-degree afocal case needs at least 257.
@@ -97,7 +101,7 @@ def find_real_enp_with_fallback(
         with RayOptics' ray result when no scanned pair brackets the stop center
         or the refinement fails.
     """
-    z_enp, ray_result = wideangle.find_real_enp(
+    z_enp, ray_result = _upstream_find_real_enp(
         opm, stop_idx, fld, wvl, *args, **kwargs
     )
     if z_enp is not None:
@@ -126,9 +130,10 @@ def find_real_enp_with_fallback(
 def install_wide_angle_pupil_fallback() -> None:
     """Route RayOptics chief-ray aiming through the fallback search.
 
-    Rebinds the ``find_real_enp`` name that ``rayoptics.raytr.trace`` uses for
-    ``aim_chief_ray``, which serves every wide-angle aiming path. Repeated calls
-    leave the binding unchanged.
+    Rebinds ``rayoptics.raytr.wideangle.find_real_enp``. Since RayOptics 0.9.11,
+    ``trace.aim_chief_ray``, which serves every wide-angle aiming path, imports
+    the function from that module on each call, so rebinding a name in ``trace``
+    would have no effect. Repeated calls leave the binding unchanged.
 
     Args:
         None.
@@ -136,4 +141,4 @@ def install_wide_angle_pupil_fallback() -> None:
     Returns:
         None.
     """
-    trace.find_real_enp = find_real_enp_with_fallback
+    wideangle.find_real_enp = find_real_enp_with_fallback

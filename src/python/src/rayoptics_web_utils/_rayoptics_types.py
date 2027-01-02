@@ -1,6 +1,6 @@
 """Name the RayOptics tuples that upstream returns without a type alias.
 
-RayOptics 0.9.10 annotates ray packages and coordinate arrays but returns the
+RayOptics 0.9.12 annotates ray packages and coordinate arrays but returns the
 chief-ray package, its exit-pupil segment and the reference sphere as bare
 tuples, and declares ``Field.chief_ray``/``Field.ref_sphere`` as ``None``.
 These aliases describe the values the package reads and stores there. The
@@ -22,8 +22,12 @@ if TYPE_CHECKING:
 type ExitPupilSegment = tuple[Vec3d, Dir3d, float, Interface, Vec3d, Dir3d]
 """Chief-ray exit-pupil point, direction, distance, last interface and pre-transfer point and direction."""
 
-type ChiefRayPkg = tuple[RayPkg, ExitPupilSegment]
-"""Chief ray traced at one wavelength paired with its exit-pupil segment."""
+type ChiefRayPkg = tuple[RayPkg, ExitPupilSegment | None]
+"""Chief ray traced at one wavelength paired with its exit-pupil segment.
+
+The segment is ``None``, and the ray truncated, when the chief ray does not reach the image.
+RayOptics then also returns ``None`` instead of a ``RefSphere``.
+"""
 
 type RefSphere = tuple[Vec3d, Dir3d, float, Tfm3d]
 """Image point, reference direction, reference-sphere radius and last local transform."""

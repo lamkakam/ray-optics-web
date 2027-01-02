@@ -33,6 +33,15 @@ class TestTransverseAberration:
 
         assert result.tolist() == [pytest.approx(0.6), pytest.approx(0.0)]
 
+    def test_returns_none_without_a_chief_ray_reference(self):
+        from rayoptics_web_utils._spot import _spot_fn, _transverse_aberration
+
+        field = SimpleNamespace(ref_sphere=None)
+        ray_pkg = _ray_pkg([1.0, 2.0, 3.0], [0.0, 0.0, 2.0])
+
+        assert _transverse_aberration(ray_pkg, field, 4.0) is None
+        assert _spot_fn(None, None, ray_pkg, field, None, 4.0) is None
+
 
 class TestSpotFn:
     def test_returns_transverse_aberration_and_none_for_blocked_ray(self):
@@ -68,3 +77,9 @@ class TestRmsRadius:
         from rayoptics_web_utils._spot import _rms_radius
 
         assert _rms_radius([]) == 1.0e6
+
+    def test_ignores_points_without_a_reference(self):
+        from rayoptics_web_utils._spot import _rms_radius
+
+        assert _rms_radius([None, np.array([3.0, 4.0])]) == pytest.approx(5.0)
+        assert _rms_radius([None, None]) == 1.0e6

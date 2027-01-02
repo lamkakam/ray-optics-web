@@ -696,7 +696,7 @@ def test_exact_object_height_afocal_analysis_prepares_perturbed_chiefs(
         raise AssertionError("exact field used native entrance-pupil aiming")
 
     monkeypatch.setattr(
-        "rayoptics.raytr.trace.find_real_enp",
+        "rayoptics.raytr.wideangle.find_real_enp",
         fail_find_real_enp,
     )
 

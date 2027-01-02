@@ -61,8 +61,14 @@ def _reference_sphere(
         units; and ``local_transform`` is the two-item ``(rotation,
         translation)`` transform from the final optical surface to the image
         surface, with array shapes ``(3, 3)`` and ``(3,)`` respectively.
+
+    Raises:
+        ValueError: If the chief ray has no exit-pupil segment because it does
+            not reach the image, or the sphere geometry is not finite.
     """
     chief_ray, chief_exit_pupil_segment = chief_ray_pkg
+    if chief_exit_pupil_segment is None:
+        raise ValueError("Chief ray has no exit-pupil segment because it does not reach the image.")
     image_point = np.asarray(image_point, dtype=float)
     if image_point.shape != (3,) or not np.all(np.isfinite(image_point)):
         raise ValueError("Reference-sphere image point must be a finite 3-vector.")
@@ -127,7 +133,9 @@ class ChiefRayGrid(RayGrid):
     """Finite RayGrid whose OPD and projected pupil share one reference sphere.
 
     ``refocused_opd`` re-evaluates OPD for the traced rays at another focus
-    shift without retracing or changing the built grid.
+    shift without retracing or changing the built grid. When the chief ray does
+    not reach the image, ``ref_sphere`` is ``None`` and every OPD value is
+    ``NaN``, because OPD is measured from that ray.
     """
 
     def __init__(self, opt_model: OpticalModel, f: int, wl: float, foc: float, num_rays: int):
@@ -154,7 +162,7 @@ class ChiefRayGrid(RayGrid):
         chief_ray_pkg: ChiefRayPkg,
         raw_grid: RawRayGrid,
         foc: float,
-    ) -> tuple[np.ndarray, RefSphere, PreCalcGrid, NDArray[np.float64]]:
+    ) -> tuple[np.ndarray, RefSphere | None, PreCalcGrid, NDArray[np.float64]]:
         """Return the chief sphere, preprocessing, and OPD waves for traced rays at ``foc``.
 
         Ray tracing does not depend on focus; only the chief-ray image point,
@@ -169,8 +177,14 @@ class ChiefRayGrid(RayGrid):
         Returns:
             ``(image_point, ref_sphere, updated_grid, opd_values)``, where
             ``opd_values`` has shape ``(num_rays, num_rays)`` in
-            central-wavelength waves and blocked cells are ``NaN``.
+            central-wavelength waves and blocked cells are ``NaN``. Without a
+            complete chief ray, ``ref_sphere`` is ``None`` and the image point
+            and every OPD value are ``NaN``.
         """
+        if chief_ray_pkg[1] is None:
+            blank_grid: PreCalcGrid = [[None] * self.num_rays for _ in range(self.num_rays)]
+            blank_opd = np.full((self.num_rays, self.num_rays), np.nan, dtype=float)
+            return np.full(3, np.nan), None, blank_grid, blank_opd
         image_point = _chief_image_point(chief_ray_pkg, foc)
         ref_sphere = _reference_sphere(wavelength_model, chief_ray_pkg, image_point)
         first_order_data = wavelength_model["analysis_results"]["parax_data"].fod

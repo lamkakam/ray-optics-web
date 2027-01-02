@@ -1,11 +1,11 @@
 # RayOptics packages installed with `pip install --no-deps`, mirroring the
 # browser bundle (scripts/pyodide-bundle.config.json), which ignores their requirements.
 #
-# Their declared requirements (numpy>=2.5.1, scipy>=1.18.0, PySide6, ...) cannot
+# Their declared requirements (numpy>=2.5.5, scipy>=1.18.1, PySide6, ...) cannot
 # be satisfied by the Pyodide-matching pins in pyproject.toml, and the Qt/GUI
 # requirements must never be installed for the headless runtime. The runtime
 # dependencies they actually need are pinned in pyproject.toml instead.
-rayoptics==0.9.10
-opticalglass==2.0.2
+rayoptics==0.9.12
+opticalglass==2.0.3
 zemaxglass==2.0.1
 zmxtools==0.1.5

@@ -469,7 +469,7 @@ def test_focal_length_and_f_number_read_paraxial_values_and_have_shared_defaults
     assert inspect.signature(compute_f_number).parameters["image_point"].default == "chief_ray"
 
 
-# WORKAROUND(rayoptics 0.9.10 NA bug): remove with
+# WORKAROUND(rayoptics 0.9.12 NA bug): remove with
 # rayoptics_web_utils._paraxial_na_workaround once
 # tests/rayoptics_web_utils/test_rayoptics_paraxial_na_bug.py fails.
 def test_f_number_for_object_na_matches_equivalent_object_epd(make_constant_index_singlet):

@@ -32,7 +32,8 @@ def init() -> SharedMaterials:
     opticalglass at an empty RefractiveIndex.INFO database so importing
     `opticalglass.glassfactory` never downloads one, then stubs unavailable GUI
     and networking packages, selects matplotlib's headless `Agg` backend, uses the
-    prebuilt glass catalogs when the browser bundle provides them, routes
+    prebuilt glass catalogs when the browser bundle provides them, corrects the
+    wavelength range of CDGM glasses so lens layouts can colour them, routes
     wide-angle chief-ray aiming through
     `env.wide_angle.find_real_enp_with_fallback`, and loads the bundled CaF2,
     fused-silica, water, and D263TECO media plus one stateful
@@ -71,6 +72,13 @@ def init() -> SharedMaterials:
 
     # Must precede the first `opticalglass.glassfactory` import below.
     use_prebuilt_glass_catalogs()
+
+    # WORKAROUND(opticalglass 2.0.3 CDGM wavelength-range bug): remove once
+    # tests/rayoptics_web_utils/env/test_cdgm_wavelength_range.py::test_upstream_rejects_cdgm_wavelength_labels fails.
+    from rayoptics_web_utils.env.cdgm_wavelength_range import (
+        install_cdgm_wavelength_range,
+    )
+    install_cdgm_wavelength_range()
 
     # Imported only after the GUI stubs above; it loads narrow tracing modules.
     from rayoptics_web_utils.env.wide_angle import (

@@ -318,13 +318,19 @@ def reference_sphere_geometry_from_ray_grid(rg: FiniteRayGrid, opm: OpticalModel
     The centre uses the image surface's full global transform.  The pupil
     reference reuses RayOptics' chief-ray exit-pupil distance and transforms
     that point from the final physical surface into the same global frame.
+    A grid whose chief ray does not reach the image has no such sphere and
+    raises ``ProjectedPupilGeometryError``.
     """
     if not hasattr(rg, "ref_sphere") or not hasattr(rg, "chief_ray_pkg"):
         raise ProjectedPupilGeometryError(
             "Finite projected-pupil sampling requires explicit RayGrid reference metadata."
         )
-    image_point = np.asarray(rg.ref_sphere[0], dtype=float)
     chief_ray, chief_exit_segment = rg.chief_ray_pkg
+    if rg.ref_sphere is None or chief_exit_segment is None:
+        raise ProjectedPupilGeometryError(
+            "Finite projected-pupil sampling has no chief ray that reaches the image."
+        )
+    image_point = np.asarray(rg.ref_sphere[0], dtype=float)
     # Global surface transforms always carry a rotation matrix.
     last_rotation, last_translation = cast("tuple[Mat3d, Vec3d]", opm.seq_model.gbl_tfrms[-2])
     image_rotation, image_translation = cast("tuple[Mat3d, Vec3d]", opm.seq_model.gbl_tfrms[-1])

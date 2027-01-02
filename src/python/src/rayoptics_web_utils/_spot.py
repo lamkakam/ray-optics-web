@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 _EMPTY_SPOT_RMS = 1e6
 
 
-def _transverse_aberration(ray_pkg: RayPkg, fld: Field, foc: float) -> NDArray[np.float64]:
+def _transverse_aberration(ray_pkg: RayPkg, fld: Field, foc: float) -> NDArray[np.float64] | None:
     """Return the xy offset of a final ray from the field reference point after refocus.
 
     The final ray segment is projected by `foc / direction_z` along its
@@ -32,9 +32,13 @@ def _transverse_aberration(ray_pkg: RayPkg, fld: Field, foc: float) -> NDArray[n
         foc: Focus shift in system length units.
 
     Returns:
-        The transverse aberration `[x, y]` in system length units.
+        The transverse aberration `[x, y]` in system length units, or `None`
+        when the field has no reference sphere because its chief ray fails.
     """
-    image_pt = cast("RefSphere", fld.ref_sphere)[0]
+    ref_sphere = cast("RefSphere | None", fld.ref_sphere)
+    if ref_sphere is None:
+        return None
+    image_pt = ref_sphere[0]
     ray = ray_pkg[mc.ray]
     dist = foc / ray[-1][mc.d][2]
     defocused_pt = ray[-1][mc.p] + dist * ray[-1][mc.d]
@@ -56,7 +60,8 @@ def _spot_fn(
         foc: Focus shift in system length units.
 
     Returns:
-        The transverse aberration vector, or `None` for a blocked ray.
+        The transverse aberration vector, or `None` for a blocked ray or a field
+        whose chief ray fails.
     """
     del p, wi, wvl
     if ray_pkg is not None:
@@ -64,17 +69,19 @@ def _spot_fn(
     return None
 
 
-def _rms_radius(points: Sequence[NDArray[np.float64]]) -> float:
+def _rms_radius(points: Sequence[NDArray[np.float64] | None]) -> float:
     """Return the RMS radius of transverse spot points.
 
     Args:
-        points: Sequence of `[x, y]` spot offsets.
+        points: Sequence of `[x, y]` spot offsets. `None` entries, which
+            RayOptics keeps for rays without a chief-ray reference, are ignored.
 
     Returns:
         `sqrt(mean(x² + y²))`, or `1e6` when there are no points.
     """
-    if len(points) == 0:
+    valid_points = [point for point in points if point is not None]
+    if len(valid_points) == 0:
         return _EMPTY_SPOT_RMS
-    xs = np.array([point[0] for point in points], dtype=float)
-    ys = np.array([point[1] for point in points], dtype=float)
+    xs = np.array([point[0] for point in valid_points], dtype=float)
+    ys = np.array([point[1] for point in valid_points], dtype=float)
     return float(np.sqrt(np.mean(xs ** 2 + ys ** 2)))

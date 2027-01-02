@@ -107,7 +107,7 @@ def _compute_merged_third_order(opm: OpticalModel) -> tuple[pd.DataFrame, FirstO
     """Return the merged third-order package and the paraxial model it came from.
 
     Uses `corrected_parax_model_view`, so an NA-specified pupil uses the
-    paraxial axial ray whose NA equals the spec rather than RayOptics 0.9.10's
+    paraxial axial ray whose NA equals the spec rather than RayOptics 0.9.12's
     index-doubled one, and `compute_third_order_and_color_with_aspheres`, so
     aspheric surfaces contribute their Seidel terms with zero colour terms.
     RayOptics' separate `"<surface>.asp"` rows are added into their surface row.
@@ -119,11 +119,11 @@ def _compute_merged_third_order(opm: OpticalModel) -> tuple[pd.DataFrame, FirstO
         The package with one row per surface (`"1"`..`"n"`) plus `"sum"` and
         columns `S-I`..`S-V`, `C-I` and `C-II`, and the paraxial model view.
     """
-    # WORKAROUND(rayoptics 0.9.10 NA bug): use `opm` and its cached `fod`
+    # WORKAROUND(rayoptics 0.9.12 NA bug): use `opm` and its cached `fod`
     # directly again once
     # tests/rayoptics_web_utils/test_rayoptics_paraxial_na_bug.py fails.
     paraxial_model = corrected_parax_model_view(opm)
-    # WORKAROUND(rayoptics 0.9.10 third-order colour asphere bug): call
+    # WORKAROUND(rayoptics 0.9.12 third-order colour asphere bug): call
     # `compute_third_order_and_color` directly again once
     # tests/rayoptics_web_utils/test_rayoptics_third_order_color_bugs.py::test_aspheric_surface_raises_length_mismatch fails.
     to_pkg = _merge_aspheric_rows(compute_third_order_and_color_with_aspheres(paraxial_model))
@@ -169,7 +169,7 @@ def get_3rd_order_seidel_data(opm: OpticalModel) -> dict[key_of_3rd_order_seidel
 
     RayOptics computes `C-I` and `C-II` from the index difference between the
     first and last wavelengths in the spectral list, so reversing the list flips
-    their sign; RayOptics 0.9.10 reports zeros unless at least three
+    their sign; RayOptics 0.9.12 reports zeros unless at least three
     wavelengths are defined.
 
     `wavefront` has the same layout and surface labels as `surfaceBySurface`,

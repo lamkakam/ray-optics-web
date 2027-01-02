@@ -115,6 +115,30 @@ class TestTraceFanSeries:
         assert field.chief_ray == ("chief", 600.0)
         assert field.ref_sphere == "reference"
 
+    def test_blanks_only_the_wavelength_whose_chief_ray_fails(self, monkeypatch):
+        import rayoptics_web_utils.analysis._fan as module
+
+        opm, _ = _fan_model()
+
+        def fake_setup(model, field, wavelength, focus, **kwargs):
+            if wavelength == 500.0:
+                return None, ("partial-chief", None)
+            return (np.zeros(3), "sphere"), ("chief", "exit-pupil")
+
+        monkeypatch.setattr(module, "is_afocal_image_space", lambda model: False)
+        monkeypatch.setattr(module, "_reference_sphere", lambda *args: "reference")
+        monkeypatch.setattr(module.trace, "setup_pupil_coords", fake_setup)
+        monkeypatch.setattr(
+            module.trace,
+            "trace_safe",
+            lambda *args, **kwargs: SimpleNamespace(err=None, pkg=object()),
+        )
+
+        x_values, y_values = module._trace_fan_series(opm, 0, 1, lambda *args: 1.0, num_rays=3)
+
+        assert x_values == [[-1.0, 0.0, 1.0], [-1.0, 0.0, 1.0]]
+        assert y_values == [[None, None, None], [1.0, 1.0, 1.0]]
+
     def test_centroid_mode_resolves_requested_wavelength_and_coerces_reference_point(
         self, monkeypatch
     ):

@@ -406,7 +406,7 @@ class TestGetFirstOrderData:
         for v in result.values():
             assert isinstance(v, float)
 
-    # WORKAROUND(rayoptics 0.9.10 NA bug): the tests below cover
+    # WORKAROUND(rayoptics 0.9.12 NA bug): the tests below cover
     # rayoptics_web_utils._paraxial_na_workaround. If
     # tests/rayoptics_web_utils/test_rayoptics_paraxial_na_bug.py starts
     # failing, RayOptics fixed the bug; remove the workaround and revisit these.
@@ -477,7 +477,7 @@ class TestGetFirstOrderData:
 class TestGet3rdOrderSeidelData:
     """Tests for get_3rd_order_seidel_data()."""
 
-    # WORKAROUND(rayoptics 0.9.10 NA bug): remove with
+    # WORKAROUND(rayoptics 0.9.12 NA bug): remove with
     # rayoptics_web_utils._paraxial_na_workaround once
     # tests/rayoptics_web_utils/test_rayoptics_paraxial_na_bug.py fails.
     def test_object_na_matches_equivalent_object_epd(self, make_constant_index_singlet):

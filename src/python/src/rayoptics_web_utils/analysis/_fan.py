@@ -36,6 +36,7 @@ def _trace_fan_series(
     - For afocal systems, skips the artificial image-plane centroid; fan callbacks resolve chief or centroid references directly in direction space.
     - Delegates fan ordinate calculation to the provided `fan_filter` callback.
     - Blocked rays (eg. from annular central-obstruction samples) are represented as `None` ordinates.
+    - Fans are measured from the chief ray, so every ordinate of a wavelength whose chief ray fails is `None`. In finite chief-ray mode this applies to all wavelengths when the chief ray fails at the central wavelength, which supplies their shared reference.
     - When `wvl_idx` is supplied, the returned outer lists contain exactly one series for that configured wavelength.
     - ``finite_reference_point`` lets wavefront callers reuse one already-fit
       three-dimensional reference geometry for both fan axes.
@@ -64,6 +65,7 @@ def _trace_fan_series(
         selected_wavelengths = [wavelengths[wvl_idx]]
     foc = osp.defocus.get_focus()
     chief_reference_point = None
+    shared_reference_missing = False
     if not is_afocal_image_space(opm) and image_point == "chief_ray":
         central_wavelength = opm.seq_model.central_wavelength()
         central_sphere, central_chief_ray = trace.setup_pupil_coords(
@@ -73,7 +75,9 @@ def _trace_fan_series(
         # the chief-ray package and reference sphere during analysis.
         fld.chief_ray = central_chief_ray  # pyright: ignore[reportAttributeAccessIssue]
         fld.ref_sphere = central_sphere  # pyright: ignore[reportAttributeAccessIssue]
-        chief_reference_point = central_sphere[0]
+        shared_reference_missing = central_sphere is None
+        if central_sphere is not None:
+            chief_reference_point = central_sphere[0]
 
     fan_start = np.array([0.0, 0.0])
     fan_stop = np.array([0.0, 0.0])
@@ -107,7 +111,8 @@ def _trace_fan_series(
             foc,
             image_pt=image_pt,
         )
-        if image_pt is not None:
+        reference_missing = shared_reference_missing or ref_sphere is None
+        if image_pt is not None and not reference_missing:
             # RayOptics accepts only transverse overrides and otherwise replaces
             # the curved-surface axial coordinate with ``foc``.
             ref_sphere = _reference_sphere(opm, chief_ray, image_pt)
@@ -121,6 +126,11 @@ def _trace_fan_series(
         step = (stop - start) / (num - 1)
         for _ in range(num):
             pupil = np.array(start)
+            start += step
+            wavelength_x.append(float(pupil[xy]))
+            if reference_missing:
+                wavelength_y.append(None)
+                continue
             ray_result = trace.trace_safe(
                 opm,
                 pupil,
@@ -130,12 +140,10 @@ def _trace_fan_series(
                 rayerr_filter="summary",
                 check_apertures=True,
             )
-            wavelength_x.append(float(pupil[xy]))
             wavelength_y.append(
                 None if ray_result.err is not None or ray_result.pkg is None
                 else fan_filter(pupil, xy, ray_result.pkg, fld, wavelength_nm, foc)
             )
-            start += step
 
         fans_x.append(wavelength_x)
         fans_y.append(wavelength_y)

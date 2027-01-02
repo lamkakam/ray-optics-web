@@ -2979,7 +2979,7 @@ def test_object_height_continuation_caches_duplicates_and_analysis_chiefs(
         raise AssertionError("analysis repeated wide-angle chief aiming")
 
     monkeypatch.setattr(
-        "rayoptics.raytr.trace.find_real_enp",
+        "rayoptics.raytr.wideangle.find_real_enp",
         fail_find_real_enp,
     )
     wavelength = opm["optical_spec"]["wvls"].central_wvl
@@ -3296,7 +3296,7 @@ def test_configured_image_height_fields_cache_native_aiming_for_analysis(
         raise AssertionError("analysis repeated the full entrance-pupil solve")
 
     monkeypatch.setattr(
-        "rayoptics.raytr.trace.find_real_enp",
+        "rayoptics.raytr.wideangle.find_real_enp",
         fail_find_real_enp,
     )
     wavelength = opm["optical_spec"]["wvls"].central_wvl

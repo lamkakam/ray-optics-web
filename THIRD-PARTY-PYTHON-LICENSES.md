@@ -27,7 +27,7 @@
 | mutmut             | 3.7.0       | BSD-3-Clause                                                    | https://github.com/boxed/mutmut                                      |
 | numpy              | 2.4.3       | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0              | https://numpy.org                                                    |
 | openpyxl           | 3.1.5       | MIT License                                                     | https://openpyxl.readthedocs.io                                      |
-| opticalglass       | 2.0.2       | BSD-3-Clause                                                    | https://github.com/mjhoptics/opticalglass                            |
+| opticalglass       | 2.0.3       | BSD-3-Clause                                                    | https://github.com/mjhoptics/opticalglass                            |
 | packaging          | 26.1        | Apache-2.0 OR BSD-2-Clause                                      | https://github.com/pypa/packaging                                    |
 | pandas             | 3.0.2       | BSD License                                                     | https://pandas.pydata.org                                            |
 | parsimonious       | 0.11.0      | MIT License                                                     | https://github.com/erikrose/parsimonious                             |
@@ -38,7 +38,7 @@
 | pyproject_hooks    | 1.3.3       | MIT                                                             | https://github.com/pypa/pyproject-hooks                              |
 | pytest             | 9.1.1       | MIT                                                             | https://docs.pytest.org/en/latest/                                   |
 | python-dateutil    | 2.9.0.post0 | Apache Software License; BSD License                            | https://github.com/dateutil/dateutil                                 |
-| rayoptics          | 0.9.10      | BSD 3 Clause                                                    | https://github.com/mjhoptics/ray-optics                              |
+| rayoptics          | 0.9.12      | BSD-3-Clause                                                    | https://github.com/mjhoptics/ray-optics                              |
 | regex              | 2026.9.29   | Apache-2.0 AND CNRI-Python                                      | https://github.com/mrabarnett/mrab-regex                             |
 | requests           | 2.33.1      | Apache Software License                                         | https://github.com/psf/requests                                      |
 | rich               | 15.0.0      | MIT License                                                     | https://github.com/Textualize/rich                                   |

@@ -1,6 +1,6 @@
 """Tests for the third-order colour asphere workaround.
 
-WORKAROUND(rayoptics 0.9.10 third-order colour asphere bug): remove with
+WORKAROUND(rayoptics 0.9.12 third-order colour asphere bug): remove with
 ``rayoptics_web_utils._third_order_color_asphere_workaround`` once
 ``test_rayoptics_third_order_color_bugs.py::test_aspheric_surface_raises_length_mismatch``
 fails.
