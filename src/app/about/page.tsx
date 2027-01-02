@@ -36,6 +36,19 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 `;
 
 /**
+ * AGPL packages that the browser bundle ships as bytecode, with the source archive of
+ * exactly the shipped version. Keep them equal to `scripts/pyodide-bundle.config.json`.
+ */
+const AGPL_PACKAGES = [
+  {
+    name: "zmxtools",
+    version: "0.1.5",
+    sourceUrl:
+      "https://files.pythonhosted.org/packages/9e/75/71ac464a533af4f378e24739690b561879626bd8b1a472f24dc28be945ca/zmxtools-0.1.5.tar.gz",
+  },
+] as const;
+
+/**
  *
  * ## Behaviour
  * - Renders the About heading and explanatory text inline in the route file
@@ -47,6 +60,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  * - Includes a `Third-Party License` section with vertically grouped `ExternalLink`s:
  * - `View Third-Party Licenses` links to `https://redirect.github.com/lamkakam/ray-optics-web/blob/main/THIRD-PARTY-LICENSES.md`
  * - `View Python Third-Party Licenses` links to `https://redirect.github.com/lamkakam/ray-optics-web/blob/main/THIRD-PARTY-PYTHON-LICENSES.md`
+ * - States that AGPL packages are distributed as compiled bytecode and links to the exact source archive of each one
  * - Keeps the About content vertically scrollable within the app shell
  */
 export default function AboutPage() {
@@ -93,6 +107,22 @@ export default function AboutPage() {
             >
               View List of Third-Party Python Package Licenses
             </ExternalLink>
+          </div>
+          <Paragraph className="mt-4 mb-2">
+            This application distributes the following package, licensed under
+            the GNU Affero General Public License v3, as compiled Python
+            bytecode. Its complete source code is available for download:
+          </Paragraph>
+          <div className="flex flex-col gap-2">
+            {AGPL_PACKAGES.map(({ name, version, sourceUrl }) => (
+              <ExternalLink
+                key={name}
+                href={sourceUrl}
+                aria-label={`Download the source code of ${name} ${version}`}
+              >
+                Source code of {name} {version} (AGPL-3.0)
+              </ExternalLink>
+            ))}
           </div>
         </section>
       </div>

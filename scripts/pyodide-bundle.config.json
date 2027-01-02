@@ -41,7 +41,9 @@
       "name": "zmxtools",
       "version": "0.1.5",
       "url": "https://files.pythonhosted.org/packages/e6/c0/47d130b4fd943d9607db8045722dcd413b8f23d1cd54012ea0631f2b9224/zmxtools-0.1.5-py3-none-any.whl",
-      "sha256": "bc4f63e986bc22315c0dac1f34064dbdcf8f44fb401b03e2b6ca5c6318c4bea9"
+      "sha256": "bc4f63e986bc22315c0dac1f34064dbdcf8f44fb401b03e2b6ca5c6318c4bea9",
+      "license": "AGPL-3.0",
+      "sourceUrl": "https://files.pythonhosted.org/packages/9e/75/71ac464a533af4f378e24739690b561879626bd8b1a472f24dc28be945ca/zmxtools-0.1.5.tar.gz"
     },
     {
       "name": "anytree",

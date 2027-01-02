@@ -293,3 +293,32 @@ describe("bundle package pins", () => {
     expect(unpinned).toEqual([]);
   });
 });
+
+/** The AGPL requires a clear link to the exact source of every package shipped as bytecode. */
+describe("AGPL package sources", () => {
+  const agplPackages = bundleConfig.pypiWheels.filter(({ license }) =>
+    license?.startsWith("AGPL"),
+  );
+
+  it("declares the source archive of the shipped version", () => {
+    expect(agplPackages.map(({ name }) => name)).toEqual(["zmxtools"]);
+    for (const { name, version, sourceUrl } of agplPackages) {
+      expect(sourceUrl).toMatch(/^https:\/\/files\.pythonhosted\.org\//);
+      expect(path.posix.basename(sourceUrl ?? "")).toBe(
+        `${name}-${version}.tar.gz`,
+      );
+    }
+  });
+
+  it.each(agplPackages)("links to the source of $name in the README", async ({
+    name,
+    version,
+    sourceUrl,
+  }) => {
+    const readme = await readFile(
+      path.join(process.cwd(), "README.md"),
+      "utf8",
+    );
+    expect(readme).toContain(`[${name}-${version}.tar.gz](${sourceUrl})`);
+  });
+});
