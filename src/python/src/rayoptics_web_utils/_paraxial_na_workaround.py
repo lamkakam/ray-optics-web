@@ -1,13 +1,13 @@
-"""Correct RayOptics 0.9.10's paraxial data for NA-specified pupils.
+"""Correct RayOptics 0.9.12's paraxial data for NA-specified pupils.
 
 REMOVE WHEN FIXED UPSTREAM. This module works around a RayOptics bug that is
 pinned by ``tests/rayoptics_web_utils/test_rayoptics_paraxial_na_bug.py``. When
 those tests fail after a RayOptics upgrade, delete this module, its
-``WORKAROUND(rayoptics 0.9.10 NA bug)`` call sites in ``analysis/first_order.py``,
+``WORKAROUND(rayoptics 0.9.12 NA bug)`` call sites in ``analysis/first_order.py``,
 ``analysis/seidel.py``, ``analysis/y_ybar.py`` and ``optimization/operands.py``,
 and the pinning tests.
 
-RayOptics 0.9.10's ``etendue.na2slp(na, n)`` returns the reduced slope
+RayOptics 0.9.12's ``etendue.na2slp(na, n)`` returns the reduced slope
 ``n * tan(asin(NA / n))``, but ``firstorder.compute_first_order`` seeds the
 paraxial axial ray with it as an ordinary slope ``u`` and multiplies by ``n``
 again, e.g. ``fod.obj_na = n * u``. Image-space NA is additionally divided by a

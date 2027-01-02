@@ -1,8 +1,8 @@
-"""Pin RayOptics' NA-specified paraxial aperture bug (RayOptics 0.9.10).
+"""Pin RayOptics' NA-specified paraxial aperture bug (RayOptics 0.9.12).
 
 READ THIS IF A TEST HERE FAILS AFTER A RAYOPTICS UPGRADE.
 
-These tests deliberately assert RayOptics' *wrong* behaviour. RayOptics 0.9.10
+These tests deliberately assert RayOptics' *wrong* behaviour. RayOptics 0.9.12
 changed ``etendue.na2slp(na, n)`` to return the reduced slope
 ``n * tan(asin(NA / n))`` and ``PupilSpec.derive_parax_params`` now passes the
 object/image index to it, but ``firstorder.compute_first_order`` still seeds
@@ -17,7 +17,7 @@ Then do NOT "fix" these tests; instead delete the workaround:
 - ``src/rayoptics_web_utils/_paraxial_na_workaround.py``
 - its call sites in ``analysis/first_order.py``, ``analysis/seidel.py``,
   ``analysis/y_ybar.py`` and ``optimization/operands.py`` (marked
-  ``WORKAROUND(rayoptics 0.9.10 NA bug)``)
+  ``WORKAROUND(rayoptics 0.9.12 NA bug)``)
 - this test module
 
 and re-check the workaround tests in ``analysis/test_analysis.py`` and

@@ -7,7 +7,7 @@ Build metadata for the internal `rayoptics-web-utils` Python package that is com
 ## Project Metadata
 
 - Package name: `rayoptics-web-utils`
-- Current version: `0.44.2`
+- Current version: `0.45.0`
 - Requires Python `==3.14.*`, the single Python line bundled by Pyodide 314.0.0 (Python 3.14)
 - Uses `setuptools.build_meta` with `setuptools>=68.0`
 
@@ -39,7 +39,7 @@ It pins the scientific and runtime packages that the bundle takes from the Pyodi
 
 ### RayOptics Packages Installed Without Dependencies
 
-`rayoptics==0.9.10`, `opticalglass==2.0.2`, `zemaxglass==2.0.1`, and `zmxtools==0.1.5` are deliberately **not** listed here. Their declared requirements (for example numpy>=2.5.1, scipy>=1.18.0, matplotlib>=3.11, and PySide6 and other Qt/GUI packages) cannot be satisfied by the Pyodide-matching pins above, so pip could not resolve them together. They are pinned in `src/python/requirements-nodeps.txt` and installed with `pip install --no-deps` by `scripts/init-python-venv.sh`, mirroring the browser bundle, which ships them without resolving their requirements. The runtime dependencies they actually use are the pins listed above. Keep the versions in `requirements-nodeps.txt`, this file, and `scripts/pyodide-bundle.config.json` identical; a unit test compares them.
+`rayoptics==0.9.12`, `opticalglass==2.0.3`, `zemaxglass==2.0.1`, and `zmxtools==0.1.5` are deliberately **not** listed here. Their declared requirements (for example numpy>=2.5.5, scipy>=1.18.1, matplotlib>=3.11, and PySide6 and other Qt/GUI packages) cannot be satisfied by the Pyodide-matching pins above, so pip could not resolve them together. They are pinned in `src/python/requirements-nodeps.txt` and installed with `pip install --no-deps` by `scripts/init-python-venv.sh`, mirroring the browser bundle, which ships them without resolving their requirements. The runtime dependencies they actually use are the pins listed above. Keep the versions in `requirements-nodeps.txt`, this file, and `scripts/pyodide-bundle.config.json` identical; a unit test compares them.
 
 ## Package Layout
 

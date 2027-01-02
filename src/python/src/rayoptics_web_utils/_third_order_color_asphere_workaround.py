@@ -1,10 +1,10 @@
-"""Let RayOptics 0.9.10's third-order colour package handle aspheric surfaces.
+"""Let RayOptics 0.9.12's third-order colour package handle aspheric surfaces.
 
 REMOVE WHEN FIXED UPSTREAM. This module works around a RayOptics bug that is
 pinned by ``tests/rayoptics_web_utils/test_rayoptics_third_order_color_bugs.py``.
 When ``test_aspheric_surface_raises_length_mismatch`` there fails after a
 RayOptics upgrade, delete this module, its
-``WORKAROUND(rayoptics 0.9.10 third-order colour asphere bug)`` call site in
+``WORKAROUND(rayoptics 0.9.12 third-order colour asphere bug)`` call site in
 ``analysis/seidel.py``, ``test_third_order_color_asphere_workaround.py`` and
 that pinning test.
 

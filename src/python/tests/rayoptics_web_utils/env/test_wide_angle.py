@@ -44,17 +44,17 @@ def _uncached_edge_field(opm):
 
 
 def test_init_installs_the_fallback_for_chief_ray_aiming():
-    from rayoptics.raytr import trace
+    from rayoptics.raytr import wideangle
     from rayoptics_web_utils.env import init
     from rayoptics_web_utils.env.wide_angle import find_real_enp_with_fallback
 
     init()
 
-    assert trace.find_real_enp is find_real_enp_with_fallback
+    assert wideangle.find_real_enp is find_real_enp_with_fallback
 
 
 def test_installation_is_idempotent():
-    from rayoptics.raytr import trace
+    from rayoptics.raytr import wideangle
     from rayoptics_web_utils.env.wide_angle import (
         find_real_enp_with_fallback,
         install_wide_angle_pupil_fallback,
@@ -63,11 +63,12 @@ def test_installation_is_idempotent():
     install_wide_angle_pupil_fallback()
     install_wide_angle_pupil_fallback()
 
-    assert trace.find_real_enp is find_real_enp_with_fallback
+    assert wideangle.find_real_enp is find_real_enp_with_fallback
 
 
 def test_returns_upstream_result_without_scanning(afocal_two_lens, monkeypatch):
     from rayoptics.raytr import wideangle
+    from rayoptics_web_utils.env import wide_angle
     from rayoptics_web_utils.env.wide_angle import find_real_enp_with_fallback
 
     opm = _wide_angle_afocal_model(afocal_two_lens, 10.0)
@@ -79,7 +80,7 @@ def test_returns_upstream_result_without_scanning(afocal_two_lens, monkeypatch):
     def unexpected_scan(*args):
         raise AssertionError("fallback scan ran although upstream succeeded")
 
-    monkeypatch.setattr(wideangle, "find_real_enp", fake_find_real_enp)
+    monkeypatch.setattr(wide_angle, "_upstream_find_real_enp", fake_find_real_enp)
     monkeypatch.setattr(wideangle, "enp_z_coordinate", unexpected_scan)
 
     z_enp, ray_result = find_real_enp_with_fallback(
@@ -126,6 +127,7 @@ def test_keeps_upstream_failure_when_no_ray_brackets_the_stop_center(
 ):
     from rayoptics.raytr import wideangle
     from rayoptics.raytr.traceerror import TraceMissedSurfaceError
+    from rayoptics_web_utils.env import wide_angle
     from rayoptics_web_utils.env.wide_angle import find_real_enp_with_fallback
 
     opm = _wide_angle_afocal_model(afocal_two_lens, 10.0)
@@ -140,7 +142,7 @@ def test_keeps_upstream_failure_when_no_ray_brackets_the_stop_center(
         failed = wideangle.RayResult(None, TraceMissedSurfaceError())
         return np.array([0.0, 0.0, 0.0]), failed
 
-    monkeypatch.setattr(wideangle, "find_real_enp", failing_find_real_enp)
+    monkeypatch.setattr(wide_angle, "_upstream_find_real_enp", failing_find_real_enp)
     monkeypatch.setattr(wideangle, "enp_z_coordinate", missing_trace)
 
     z_enp, ray_result = find_real_enp_with_fallback(

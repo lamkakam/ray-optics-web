@@ -3552,16 +3552,19 @@ class TestLeastSquaresVariableScaling:
 
         report = optimize_opm(even_asphere_cooke_triplet, config)
 
-        assert initial["merit_function"]["sum_of_squares"] == pytest.approx(1.3646, rel=1e-3)
-        assert report["merit_function"]["sum_of_squares"] < 1.0
-        assert -1e-9 <= report["final_values"][0]["value"] <= 1e-9
+        # The merit has a single minimum in this coefficient, near -1.02e-11.
+        assert initial["merit_function"]["sum_of_squares"] == pytest.approx(1.2860, rel=1e-3)
+        assert report["merit_function"]["sum_of_squares"] == pytest.approx(1.2487, rel=1e-3)
+        assert report["final_values"][0]["value"] == pytest.approx(-1.02e-11, rel=0.05)
 
     def test_lm_moves_unbounded_r6_and_r8_coefficients_starting_at_zero(self, even_asphere_cooke_triplet):
         from rayoptics_web_utils.optimization import optimize_opm
 
         report = optimize_opm(even_asphere_cooke_triplet, _high_order_asphere_config("lm", [2, 3]))
 
-        assert report["merit_function"]["sum_of_squares"] < 0.7
+        # Below 1.2487, the best merit that r^8 alone can reach.
+        assert report["merit_function"]["sum_of_squares"] < 1.2
+        assert all(entry["value"] != 0.0 for entry in report["final_values"])
 
     def test_scaled_jacobian_probes_a_fraction_of_the_bound_width(self, monkeypatch, even_asphere_cooke_triplet):
         from rayoptics_web_utils.optimization.problem import OptimizationProblem

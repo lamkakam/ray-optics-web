@@ -20,7 +20,7 @@ def get_y_ybar_data(opm: OpticalModel) -> dict:
       chief ray height at each sequential surface, in surface order.
     - Reads the cached paraxial rays through `corrected_parax_data`, so an
       NA-specified pupil uses the axial ray whose NA equals the spec rather
-      than RayOptics 0.9.10's index-doubled one.
+      than RayOptics 0.9.12's index-doubled one.
     - Omits the object node when the object is at infinity and the image node
       when the image is at infinity (RayOptics `conjugate_type`), because their
       ray heights grow to the `1e10` infinite-distance sentinel.
@@ -34,7 +34,7 @@ def get_y_ybar_data(opm: OpticalModel) -> dict:
     Returns:
         JSON-serialisable `surfaceLabels`, `y`, `yBar` and `unit`.
     """
-    # WORKAROUND(rayoptics 0.9.10 NA bug): read `ax_ray` and `pr_ray` from
+    # WORKAROUND(rayoptics 0.9.12 NA bug): read `ax_ray` and `pr_ray` from
     # `opm["analysis_results"]["parax_data"]` again once
     # tests/rayoptics_web_utils/test_rayoptics_paraxial_na_bug.py fails.
     ax_ray, pr_ray, _fod = corrected_parax_data(opm)

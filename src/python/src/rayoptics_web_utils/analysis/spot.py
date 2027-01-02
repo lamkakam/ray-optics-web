@@ -49,6 +49,9 @@ def get_spot_data(
     are reported but do not establish the reference. In afocal mode the shared
     weighted centroid is formed from normalized output directions.
 
+    In finite chief-ray mode, a wavelength whose chief ray does not reach the
+    image has no reference point, so its `x` and `y` are empty.
+
     Args:
         opm: RayOptics optical model.
         fi: Field index.
@@ -154,11 +157,13 @@ def get_spot_data(
 
     data: list[dict] = []
     for wvl_idx, grid in enumerate(grids):
+        # Rays traced for a field whose chief ray fails have no spot offset.
+        points = [point for point in grid if point is not None]
         data.append({
             "fieldIdx": fi,
             "wvlIdx": wvl_idx,
-            "x": _json_float_list([point[0] for point in grid]),
-            "y": _json_float_list([point[1] for point in grid]),
+            "x": _json_float_list([point[0] for point in points]),
+            "y": _json_float_list([point[1] for point in points]),
             "unitX": "arcsec" if afocal else _system_units(opm),
             "unitY": "arcsec" if afocal else _system_units(opm),
         })

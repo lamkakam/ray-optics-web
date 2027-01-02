@@ -1,4 +1,4 @@
-"""Pin RayOptics' ``compute_third_order_and_color`` bugs (RayOptics 0.9.10).
+"""Pin RayOptics' ``compute_third_order_and_color`` bugs (RayOptics 0.9.12).
 
 READ THIS IF A TEST HERE FAILS AFTER A RAYOPTICS UPGRADE.
 
@@ -10,7 +10,7 @@ These tests deliberately assert RayOptics' *wrong* behaviour:
   raises ``ValueError``. ``rayoptics_web_utils._third_order_color_asphere_workaround``
   pads the contribution with zero colour terms. If
   ``test_aspheric_surface_raises_length_mismatch`` fails, delete that module,
-  its ``WORKAROUND(rayoptics 0.9.10 third-order colour asphere bug)`` call site
+  its ``WORKAROUND(rayoptics 0.9.12 third-order colour asphere bug)`` call site
   in ``analysis/seidel.py``, its tests in
   ``test_third_order_color_asphere_workaround.py`` and that pinning test.
 - The index difference after each surface is only taken for more than two

@@ -14,15 +14,15 @@
   "pypiWheels": [
     {
       "name": "rayoptics",
-      "version": "0.9.10",
-      "url": "https://files.pythonhosted.org/packages/31/6f/049d815e948b1fddd984e53171be84b56b8da3d42349c5207baf20511709/rayoptics-0.9.10-py3-none-any.whl",
-      "sha256": "dd2e1ad39c0b813f1ac0d3d6320afb3f156254d5ff0a596db09d9ddc9da6c0b4"
+      "version": "0.9.12",
+      "url": "https://files.pythonhosted.org/packages/36/99/7513c0fdb4a1067d8e9ecbb2a93a2dd047a83c018bb0f891070c95ed9d8c/rayoptics-0.9.12-py3-none-any.whl",
+      "sha256": "526437f286e8381bb91f5f255ea4daf24269af466637bf1d3c09da3c9d7d3f5a"
     },
     {
       "name": "opticalglass",
-      "version": "2.0.2",
-      "url": "https://files.pythonhosted.org/packages/fc/e8/f3500089bdca175718feeaeba5e27edab7282a3b6d55fb35ec0b37cfdb26/opticalglass-2.0.2-py3-none-any.whl",
-      "sha256": "c716a73bfeb0381476eda89a659cfb5b03010b1343cc209c574c5052e557160c",
+      "version": "2.0.3",
+      "url": "https://files.pythonhosted.org/packages/39/05/448ac20d1ac4991dbc768ec0361d9d5d97e8a563565f4e2ad33cb5321a68/opticalglass-2.0.3-py3-none-any.whl",
+      "sha256": "d5c48e4447916a9ea5c522008699a0fc11ba036959b77818b3714cd28474b3e1",
       "omitExtensions": [
         ".xlsx",
         ".xls"
